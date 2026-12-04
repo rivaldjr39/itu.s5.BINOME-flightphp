@@ -143,4 +143,10 @@ class TorrentModel
 
         return $statement->execute([$id]);
     }
+
+    public function getnbTorrents(): int
+    {
+        $statement = $this->db->query('SELECT COUNT(*) FROM torrents');
+        return (int) $statement->fetchColumn();
+    }
 }

@@ -1,4 +1,5 @@
 <?php include(__DIR__ . '/../header.php'); ?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -10,6 +11,9 @@
 <body>
 <main>
     <h2>Liste des torrents</h2>
+
+    <p>Nombre total de torrents : <?= $NbTorrents ?></p>
+
 
     <?php if (!empty($message)) { ?>
         <p><?= htmlspecialchars($message) ?></p>

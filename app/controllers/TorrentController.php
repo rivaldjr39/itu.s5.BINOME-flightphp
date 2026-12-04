@@ -25,6 +25,7 @@ class TorrentController
         Flight::render('torrents/index', [
             'result' => $this->model->getAll($filters),
             'categories' => $this->model->getCategories(),
+            'NbTorrents' => $this->model->getnbTorrents(),
             'filters' => $filters,
             'message' => $_GET['message'] ?? null,
         ]);
@@ -187,4 +188,5 @@ class TorrentController
             'leechers' => 0,
         ];
     }
+
 }
