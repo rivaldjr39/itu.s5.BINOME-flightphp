@@ -1,0 +1,85 @@
+<?php include(__DIR__ . '/../header.php'); ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des torrents</title>
+    <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+<main>
+    <h2>Liste des torrents</h2>
+
+    <?php if (!empty($message)) { ?>
+        <p><?= htmlspecialchars($message) ?></p>
+    <?php } ?>
+
+    <form method="get" action="/">
+        <label>
+            Recherche
+            <input type="search" name="search" value="<?= htmlspecialchars($filters['search']) ?>">
+        </label>
+        <label>
+            Catégorie
+            <select name="category_id">
+                <option value="0">Toutes les catégories</option>
+                <?php foreach ($categories as $category) { ?>
+                    <option value="<?= (int) $category['id'] ?>" <?= (int) $filters['category_id'] === (int) $category['id'] ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($category['name']) ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </label>
+        <button type="submit">Rechercher</button>
+    </form>
+
+    <?php if (empty($result['items'])) { ?>
+        <p>Aucun torrent trouvé.</p>
+    <?php } else { ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>Titre</th>
+                    <th>Catégorie</th>
+                    <th>Auteur</th>
+                    <th>Statut</th>
+                    <th>Seeders</th>
+                    <th>Leechers</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($result['items'] as $torrent) { ?>
+                    <tr>
+                        <td><?= htmlspecialchars($torrent['title']) ?></td>
+                        <td><?= htmlspecialchars($torrent['category_name']) ?></td>
+                        <td><?= htmlspecialchars($torrent['username']) ?></td>
+                        <td><?= htmlspecialchars($torrent['status_name']) ?></td>
+                        <td><?= (int) $torrent['seeders'] ?></td>
+                        <td><?= (int) $torrent['leechers'] ?></td>
+                        <td>
+                            <a href="/torrents/<?= (int) $torrent['id'] ?>">Détail</a>
+                            <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
+                            <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                <button type="submit">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php } ?>
+            </tbody>
+        </table>
+
+        <?php if ($result['pages'] > 1) { ?>
+            <nav aria-label="Pagination">
+                <?php for ($page = 1; $page <= $result['pages']; $page++) { ?>
+                    <a href="?search=<?= urlencode($filters['search']) ?>&category_id=<?= (int) $filters['category_id'] ?>&page=<?= $page ?>">
+                        <?= $page ?>
+                    </a>
+                <?php } ?>
+            </nav>
+        <?php } ?>
+    <?php } ?>
+</main>
+</body>
+</html>

@@ -79,16 +79,24 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
  **********************************************/
 // Uncomment and configure the following for your database:
 
-// MySQL Example:
-$dsn = 'mysql:host=' . $config['database']['host'] . ';dbname=' . $config['database']['dbname'] . ';charset=utf8mb4';
+if (($config['database']['driver'] ?? null) !== 'sqlite') {
+	throw new \RuntimeException('Only the SQLite database driver is configured for this application.');
+}
 
-// SQLite Example:
-// $dsn = 'sqlite:' . $config['database']['file_path'];
+$databaseDirectory = dirname($config['database']['file_path']);
+if (!is_dir($databaseDirectory) && !mkdir($databaseDirectory, 0775, true) && !is_dir($databaseDirectory)) {
+	throw new \RuntimeException('Unable to create the SQLite database directory: ' . $databaseDirectory);
+}
+
+$dsn = 'sqlite:' . $config['database']['file_path'];
 
 // Register Flight::db() service
 // In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
 $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
-$app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+$app->register('db', $pdoClass, [ $dsn ]);
+
+Flight::db()->exec('PRAGMA foreign_keys = ON');
+Flight::db()->exec('PRAGMA journal_mode = WAL');
 
 /**********************************************
  *         Third-Party Integrations           *

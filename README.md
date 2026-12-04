@@ -42,6 +42,28 @@ This is what the config file is for. If you need to save sensitive credentials, 
 
 ## Running the Application
 
+### SQLite database
+
+The application uses SQLite3. The simple torrent schema is in
+`database/schema.sql` and the database file is created at
+`database/torrent.sqlite`.
+
+To initialize or recreate the database schema, run:
+
+```bash
+vendor/bin/runway init:torrent-db
+```
+
+The command is idempotent and inserts the default torrent categories.
+
+To insert the demonstration users, torrents and sessions:
+
+```bash
+sqlite3 database/torrent.sqlite < database/seed.sql
+```
+
+Demo passwords: `user1234` for `demo` and `admin1234` for `admin`.
+
 ### No Dependency Setup
 
 To run the application in development, you can run these commands 
