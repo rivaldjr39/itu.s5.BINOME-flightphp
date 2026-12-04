@@ -1,0 +1,121 @@
+@font-face {
+  font-family: 'Inter'; /* nom que tu vas utiliser dans ton CSS */
+  src: url('../fonts/Inter-Regular.woff2') format('woff2'); /* chemin vers le fichier */
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/Inter-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+}
+
+body{
+    font-family: 'Inter';
+    color: white;
+    background-color: rgb(4, 81, 126);
+}
+
+.link-hello{
+    text-decoration: none;
+    color: white;
+    background-color: rgba(255, 255, 255, 0);
+    border: 1px solid white;
+    border-radius: 5px;
+    padding: 10px;
+}
+.link-hello:hover{
+    color: rgb(4, 81, 126);
+    background-color: white;
+    border: 1px solid rgba(255, 255, 255, 0);
+}
+
+
+.card-plat{
+    border: 1px solid #b4b4b470;
+    border-radius: 10px;
+    padding: 10px 15px;
+}
+.card-plat img{
+    border: 1px solid rgba(201, 201, 201, 0.452);
+}
+
+.like {
+  transition: transform 0.2s ease; 
+}
+
+.like.active {
+  transform: scale(1.3); 
+}
+
+
+form {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  padding: 40px 50px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  animation: fadeIn 0.6s ease-out;
+}
+
+form p {
+  margin-bottom: 18px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #f0f0f0;
+  letter-spacing: 0.3px;
+}
+
+input,
+textarea {
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: #fff;
+  width: 100%;
+  transition: all 0.3s ease;
+}
+
+  input:focus,
+  textarea:focus {
+    border-color: #4eaadf;
+    outline: none;
+    box-shadow: 0 0 8px rgba(78, 115, 223, 0.3);
+  }
+
+  button[type="submit"] {
+    background-color: #0c478b;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+    width: 100%;
+    text-align: center;
+}
+
+button[type="submit"]:hover {
+    transition: 0.5s;
+    background-color: #033a7a;
+  }
+
+
+  @media(max-width:768px){
+    .card-plat img{
+      width: 100% !important;
+      height: auto !important;
+    }
+    .head-title{
+      padding: 0 !important;
+    }
+  }
