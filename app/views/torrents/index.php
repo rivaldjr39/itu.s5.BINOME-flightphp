@@ -64,10 +64,13 @@
                         <td><?= (int) $torrent['leechers'] ?></td>
                         <td>
                             <a href="/torrents/<?= (int) $torrent['id'] ?>">Détail</a>
-                            <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                            <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Supprimer ce torrent ?');">
-                                <button type="submit">Supprimer</button>
-                            </form>
+                            <?php if (!empty($user) && ($user['role'] === 'admin' || (int) $user['id'] === (int) $torrent['user_id'])): ?>
+                                <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
+                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
+                                    <button type="submit">Supprimer</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php } ?>

@@ -32,7 +32,7 @@
     </dl>
 
     <p>
-        <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
+        <?php if ($canManage): ?><a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a><?php endif; ?>
         <a href="/">Retour à la liste</a>
     </p>
 </main>

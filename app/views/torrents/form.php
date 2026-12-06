@@ -24,6 +24,7 @@
     <?php } ?>
 
     <form method="post" action="<?= $editing ? '/torrents/' . (int) $torrent['id'] . '/update' : '/torrents' ?>">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
         <label>
             Titre
             <input type="text" name="title" required value="<?= htmlspecialchars($torrent['title'] ?? '') ?>">
@@ -34,17 +35,7 @@
             <textarea name="description"><?= htmlspecialchars($torrent['description'] ?? '') ?></textarea>
         </label>
 
-        <label>
-            Utilisateur
-            <select name="user_id" required>
-                <option value="">Choisir un utilisateur</option>
-                <?php foreach ($users as $user) { ?>
-                    <option value="<?= (int) $user['id'] ?>" <?= (int) ($torrent['user_id'] ?? 0) === (int) $user['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($user['username']) ?>
-                    </option>
-                <?php } ?>
-            </select>
-        </label>
+        <input type="hidden" name="user_id" value="<?= (int) ($torrent['user_id'] ?: ($user['id'] ?? 0)) ?>">
 
         <label>
             Catégorie
@@ -80,7 +71,7 @@
 
         <label>
             Statut
-            <select name="status_id" required>
+            <select name="status_id" required <?= !$isAdmin ? 'disabled' : '' ?>>
                 <option value="">Choisir un statut</option>
                 <?php foreach ($statuses as $status) { ?>
                     <option value="<?= (int) $status['id'] ?>" <?= (int) ($torrent['status_id'] ?? 0) === (int) $status['id'] ? 'selected' : '' ?>>
@@ -88,6 +79,7 @@
                     </option>
                 <?php } ?>
             </select>
+            <?php if (!$isAdmin): ?><input type="hidden" name="status_id" value="<?= (int) ($torrent['status_id'] ?: 0) ?>"><?php endif; ?>
         </label>
 
         <button type="submit"><?= $editing ? 'Enregistrer les modifications' : 'Créer le torrent' ?></button>

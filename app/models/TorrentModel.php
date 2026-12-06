@@ -1,5 +1,6 @@
 <?php
 
+
 namespace app\models;
 
 class TorrentModel
@@ -99,6 +100,14 @@ class TorrentModel
         return $this->db
             ->query('SELECT id, name FROM statuses ORDER BY id')
             ->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function getStatusId(string $name): int
+    {
+        $statement = $this->db->prepare('SELECT id FROM statuses WHERE name = ?');
+        $statement->execute([$name]);
+
+        return (int) $statement->fetchColumn();
     }
 
     public function create(array $data): int
