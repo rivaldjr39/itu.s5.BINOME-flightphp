@@ -1,0 +1,86 @@
+-- Schema SQLite simple pour l'application torrent.
+
+PRAGMA foreign_keys = ON;
+
+BEGIN TRANSACTION;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user'
+        CHECK (role IN ('user', 'admin')),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'blocked')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS statuses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+
+CREATE TABLE IF NOT EXISTS torrents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    status_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    file_name TEXT,
+    file_size INTEGER NOT NULL DEFAULT 0 CHECK (file_size >= 0),
+    seeders INTEGER NOT NULL DEFAULT 0 CHECK (seeders >= 0),
+    leechers INTEGER NOT NULL DEFAULT 0 CHECK (leechers >= 0),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+    FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    ip_address TEXT,
+    user_agent TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_torrents_category
+    ON torrents(category_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_torrents_status
+    ON torrents(status_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_torrents_user
+    ON torrents(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sessions_user
+    ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiration
+    ON sessions(expires_at);
+
+INSERT OR IGNORE INTO categories (name, slug) VALUES
+    ('Films', 'films'),
+    ('Séries', 'series'),
+    ('Musique', 'musique'),
+    ('Logiciels', 'logiciels'),
+    ('Jeux', 'jeux'),
+    ('Livres', 'livres'),
+    ('Autres', 'autres');
+
+INSERT OR IGNORE INTO statuses (name) VALUES
+    ('pending'),
+    ('published'),
+    ('rejected');
+
+COMMIT;

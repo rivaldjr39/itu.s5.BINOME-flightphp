@@ -1,10 +1,11 @@
 <?php
 
-use app\controllers\ApiExampleController;
+use app\controllers\AuthController;
+use app\controllers\TorrentController;
+use app\middlewares\AuthenticatedMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
-use Flight;
 
 /** 
  * @var Router $router 
@@ -12,25 +13,23 @@ use Flight;
  */
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function(Router $router) use ($app) {
+$authController = new AuthController(Flight::db());
+$torrentController = new TorrentController(Flight::db());
 
-	$LivraisonController = new \app\controllers\LivraisonController(Flight::db());
-	$router->get('/', [$LivraisonController , 'LivraisonDetail']);
-	$router->get('/Livraison', [$LivraisonController , 'createLivraison']);
-	$router->get('/ChiffreAffaire', [$LivraisonController , 'chiffreAffaire']);
-
-	Flight::route('GET /livraisons/create', function () {
-    	$controller = new  \app\controllers\LivraisonController(Flight::db());
-    	$controller->create();
-	});
-
-	/* Enregistrement de la livraison */
-	Flight::route('POST /livraisons/store', function () {
-	    $controller = new  \app\controllers\LivraisonController(Flight::db());
-	    $controller->store();
-	});
-
-	$beneficeController = new \app\controllers\BeneficeController();
-	$router->get('/benefice', [$beneficeController, 'getBeneficeJournalier']);
-	
+$router->group('', function(Router $router) use ($authController, $torrentController) {
+	$router->get('/login', [$authController, 'showLogin']);
+	$router->post('/login', [$authController, 'login']);
+	$router->get('/register', [$authController, 'showRegister']);
+	$router->post('/register', [$authController, 'register']);
+	$router->post('/logout', [$authController, 'logout']);
 }, [ SecurityHeadersMiddleware::class ]);
+
+$router->group('', function(Router $router) use ($torrentController) {
+	$router->get('/', [$torrentController, 'index']);
+	$router->get('/torrents/create', [$torrentController, 'create']);
+	$router->post('/torrents', [$torrentController, 'store']);
+	$router->get('/torrents/@id/edit', [$torrentController, 'edit']);
+	$router->post('/torrents/@id/update', [$torrentController, 'update']);
+	$router->post('/torrents/@id/delete', [$torrentController, 'delete']);
+	$router->get('/torrents/@id', [$torrentController, 'show']);
+}, [SecurityHeadersMiddleware::class, AuthenticatedMiddleware::class]);

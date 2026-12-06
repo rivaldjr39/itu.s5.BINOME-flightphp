@@ -66,14 +66,8 @@ return [
 	 *         Database Settings          *
 	 **************************************/
 	'database' => [
-		//MySQL Example:
-		'host'     => 'localhost',      // Database host (e.g., 'localhost', 'db.example.com')
-		'dbname'   => 'TEMPLATE',   // Database name (e.g., 'flightphp')
-		'user'     => 'root',  // Database user (e.g., 'root')
-		'password' => '',  // Database password (never commit real passwords)
-
-		// SQLite Example:
-		// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
+		'driver'    => 'sqlite',
+		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'database' . $ds . 'torrent.sqlite',
 	],
 
 	// Google OAuth Credentials

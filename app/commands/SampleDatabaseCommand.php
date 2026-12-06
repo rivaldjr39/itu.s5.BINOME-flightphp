@@ -15,7 +15,7 @@ class SampleDatabaseCommand extends AbstractBaseCommand
      */
     public function __construct(array $config)
     {
-        parent::__construct('init:sample-db', 'Creates a sample SQLite database and tables.', $config);
+        parent::__construct('init:torrent-db', 'Creates the torrent SQLite database and tables.', $config);
     }
 
     /**
@@ -27,11 +27,23 @@ class SampleDatabaseCommand extends AbstractBaseCommand
     {
         $io = $this->app()->io();
 
-        $PdoWrapper = new PdoWrapper('sqlite:'. __DIR__ . '/../database.sqlite');
+        $databasePath = __DIR__ . '/../../database/torrent.sqlite';
+        $schemaPath = __DIR__ . '/../../database/schema.sql';
+        $databaseDirectory = dirname($databasePath);
+
+        if (!is_dir($databaseDirectory) && !mkdir($databaseDirectory, 0775, true) && !is_dir($databaseDirectory)) {
+            throw new \RuntimeException('Unable to create the database directory.');
+        }
+
+        $PdoWrapper = new PdoWrapper('sqlite:' . $databasePath);
+        $PdoWrapper->exec('PRAGMA foreign_keys = ON');
 
         $io->info('Creating tables...');
-        $PdoWrapper->exec('CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, content TEXT, username TEXT, created_at TEXT, updated_at TEXT)');
-        $PdoWrapper->exec('CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY, post_id INTEGER, username TEXT, content TEXT, created_at TEXT, updated_at TEXT)');
+        $schema = file_get_contents($schemaPath);
+        if ($schema === false) {
+            throw new \RuntimeException('Unable to read the SQLite schema file.');
+        }
+        $PdoWrapper->exec($schema);
         $io->ok('Tables created!', true);
     }
 }
