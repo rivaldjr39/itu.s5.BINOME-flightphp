@@ -63,14 +63,22 @@
                         <td><?= (int) $torrent['seeders'] ?></td>
                         <td><?= (int) $torrent['leechers'] ?></td>
                         <td>
-                            <a href="/torrents/<?= (int) $torrent['id'] ?>">Détail</a>
-                            <?php if (!empty($user) && ($user['role'] === 'admin' || (int) $user['id'] === (int) $torrent['user_id'])): ?>
-                                <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                <form class="inline-form" method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                            <div class="torrent-row-actions">
+                            <a class="torrent-row-action torrent-row-detail" href="/torrents/<?= (int) $torrent['id'] ?>">
+                                <img src="/assets/icons/eye.svg" alt="" aria-hidden="true">
+                            </a>
+                            <?php if (!empty($user) && ($user['role'] ?? '') === 'admin'): ?>
+                                <a class="torrent-row-action torrent-row-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">
+                                    <img src="/assets/icons/pencil-square.svg" alt="" aria-hidden="true">
+                                </a>
+                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
                                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
-                                    <button type="submit">Supprimer</button>
+                                    <button class="torrent-row-action torrent-row-delete" type="submit">
+                                        <img src="/assets/icons/trash3.svg" alt="" aria-hidden="true">
+                                    </button>
                                 </form>
                             <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php } ?>
