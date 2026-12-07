@@ -1,14 +1,13 @@
-<?php include(__DIR__ . '/../header.php'); ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des torrents</title>
+    <title>T411</title>
     <link rel="stylesheet" href="/assets/css/styles.css">
 </head>
 <body>
+<?php include(__DIR__ . '/../header.php'); ?>
 <main>
     <h2>Liste des torrents</h2>
 
@@ -19,7 +18,7 @@
         <p><?= htmlspecialchars($message) ?></p>
     <?php } ?>
 
-    <form method="get" action="/">
+    <form class="torrent-filters" method="get" action="/">
         <label>
             Recherche
             <input type="search" name="search" value="<?= htmlspecialchars($filters['search']) ?>">
@@ -41,7 +40,8 @@
     <?php if (empty($result['items'])) { ?>
         <p>Aucun torrent trouvé.</p>
     <?php } else { ?>
-        <table>
+        <div class="torrent-table-wrap">
+        <table class="torrent-table">
             <thead>
                 <tr>
                     <th>Titre</th>
@@ -63,19 +63,28 @@
                         <td><?= (int) $torrent['seeders'] ?></td>
                         <td><?= (int) $torrent['leechers'] ?></td>
                         <td>
-                            <a href="/torrents/<?= (int) $torrent['id'] ?>">Détail</a>
-                            <?php if (!empty($user) && ($user['role'] === 'admin' || (int) $user['id'] === (int) $torrent['user_id'])): ?>
-                                <a href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Supprimer ce torrent ?');">
+                            <div class="torrent-row-actions">
+                            <a class="torrent-row-action torrent-row-detail" href="/torrents/<?= (int) $torrent['id'] ?>">
+                                <img src="/assets/icons/eye.svg" alt="" aria-hidden="true">
+                            </a>
+                            <?php if (!empty($user) && ($user['role'] ?? '') === 'admin'): ?>
+                                <a class="torrent-row-action torrent-row-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">
+                                    <img src="/assets/icons/pencil-square.svg" alt="" aria-hidden="true">
+                                </a>
+                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
                                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
-                                    <button type="submit">Supprimer</button>
+                                    <button class="torrent-row-action torrent-row-delete" type="submit">
+                                        <img src="/assets/icons/trash3.svg" alt="" aria-hidden="true">
+                                    </button>
                                 </form>
                             <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php } ?>
             </tbody>
         </table>
+        </div>
 
         <?php if ($result['pages'] > 1) { ?>
             <nav aria-label="Pagination">

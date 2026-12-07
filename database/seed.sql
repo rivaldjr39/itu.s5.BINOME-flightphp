@@ -6,10 +6,10 @@ PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
 INSERT OR IGNORE INTO users
-    (username, email, password_hash, role, status)
+    (username, email, password_hash, role, status, uploaded_bytes, downloaded_bytes)
 VALUES
-    ('demo', 'demo@example.com', '$2y$10$96/L8yO2DWacpQIa3.VFgunQkY2BkdQgRahtq0ypvUS.oGEAsf2U.', 'user', 'active'),
-    ('admin', 'admin@example.com', '$2y$10$bGj0JAoM/Of3iMoOF2AiDeX7Celc698/XzoyhyuQzeXAuJUvEj3b6', 'admin', 'active');
+    ('demo', 'demo@example.com', '$2y$10$96/L8yO2DWacpQIa3.VFgunQkY2BkdQgRahtq0ypvUS.oGEAsf2U.', 'user', 'active', 53687091200, 1073741824),
+    ('admin', 'admin@example.com', '$2y$10$bGj0JAoM/Of3iMoOF2AiDeX7Celc698/XzoyhyuQzeXAuJUvEj3b6', 'admin', 'active', 53687091200, 1073741824);
 
 INSERT OR IGNORE INTO torrents
     (user_id, category_id, status_id, title, description,
@@ -21,7 +21,7 @@ VALUES
         (SELECT id FROM statuses WHERE name = 'published'),
         'Big Buck Bunny',
         'Film de démonstration libre de droits.',
-        'big-buck-bunny.mp4',
+        'big-buck-bunny',
         734003200,
         12,
         3
@@ -32,7 +32,7 @@ VALUES
         (SELECT id FROM statuses WHERE name = 'published'),
         'Collection musique libre',
         'Collection de musique libre de droits.',
-        'musique-libre.zip',
+        'musique-libre',
         524288000,
         8,
         2
@@ -43,7 +43,7 @@ VALUES
         (SELECT id FROM statuses WHERE name = 'pending'),
         'Outils open source',
         'Archive de quelques outils open source.',
-        'outils-open-source.zip',
+        'outils-open-source',
         104857600,
         5,
         1

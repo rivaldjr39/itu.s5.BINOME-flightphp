@@ -1,6 +1,8 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\AdminDashboardController;
+use app\controllers\ProfileController;
 use app\controllers\TorrentController;
 use app\middlewares\AuthenticatedMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -14,6 +16,8 @@ use flight\net\Router;
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
 $authController = new AuthController(Flight::db());
+$adminDashboardController = new AdminDashboardController(Flight::db());
+$profileController = new ProfileController(Flight::db());
 $torrentController = new TorrentController(Flight::db());
 
 $router->group('', function(Router $router) use ($authController, $torrentController) {
@@ -24,8 +28,13 @@ $router->group('', function(Router $router) use ($authController, $torrentContro
 	$router->post('/logout', [$authController, 'logout']);
 }, [ SecurityHeadersMiddleware::class ]);
 
-$router->group('', function(Router $router) use ($torrentController) {
+$router->group('', function(Router $router) use ($torrentController, $profileController, $adminDashboardController) {
 	$router->get('/', [$torrentController, 'index']);
+	$router->get('/profile', [$profileController, 'show']);
+	$router->get('/admin/dashboard', [$adminDashboardController, 'show']);
+	$router->get('/admin/torrents/pending', [$torrentController, 'pending']);
+	$router->post('/admin/torrents/@id/moderate', [$torrentController, 'moderate']);
+	$router->get('/torrents/@id/download', [$torrentController, 'download']);
 	$router->get('/torrents/create', [$torrentController, 'create']);
 	$router->post('/torrents', [$torrentController, 'store']);
 	$router->get('/torrents/@id/edit', [$torrentController, 'edit']);

@@ -54,7 +54,21 @@ To initialize or recreate the database schema, run:
 vendor/bin/runway init:torrent-db
 ```
 
-The command is idempotent and inserts the default torrent categories.
+The command is idempotent, inserts the default torrent categories, and adds
+the upload and ratio columns to existing databases. Torrent images and
+`.torrent` files are uploaded through the torrent form and stored under `public/uploads/`.
+Images are limited to 5 MB and `.torrent` files to 10 MB; configure PHP's
+`upload_max_filesize` and `post_max_size` to allow uploads of those sizes.
+New accounts start with 50 Go uploaded and 1 Go downloaded; the ratio shown
+in the navigation is calculated as uploaded bytes divided by downloaded bytes.
+Torrent uploads use the chosen base name for both files (for example,
+`my-file.torrent` and `my-file.jpg`) in their respective upload directories.
+Torrent size is entered in bytes (decimals accepted and rounded to the nearest
+byte); displayed sizes are automatically formatted in Ko, Mo, Go, or To.
+The profile page shows account statistics, uploaded torrents, and download
+history; publishing a torrent adds its size to the uploader's upload total,
+and downloading a `.torrent` adds the torrent's content size to the user's
+download total.
 
 To insert the demonstration users, torrents and sessions:
 

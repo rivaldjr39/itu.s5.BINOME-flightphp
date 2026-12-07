@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des torrents</title>
+    <title>T411</title>
     <link rel="stylesheet" href="/assets/css/styles.css">
 </head>
 <body>
 <?php include(__DIR__ . '/../header.php'); ?>
 
 <main>
-    <h2><?= $editing ? 'Modifier le torrent' : 'Créer un torrent' ?></h2>
+    <h2><?= $editing ? 'Modifier le torrent' : 'Envoyer un torrent' ?></h2>
 
     <?php if (!empty($errors)) { ?>
-        <div>
+        <div class="form-errors">
             <strong>Veuillez corriger les erreurs :</strong>
             <ul>
                 <?php foreach ($errors as $error) { ?>
@@ -23,7 +23,7 @@
         </div>
     <?php } ?>
 
-    <form method="post" action="<?= $editing ? '/torrents/' . (int) $torrent['id'] . '/update' : '/torrents' ?>">
+    <form class="torrent-form" method="post" enctype="multipart/form-data" action="<?= $editing ? '/torrents/' . (int) $torrent['id'] . '/update' : '/torrents' ?>">
         <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
         <label>
             Titre
@@ -33,6 +33,21 @@
         <label>
             Description
             <textarea name="description"><?= htmlspecialchars($torrent['description'] ?? '') ?></textarea>
+        </label>
+
+        <label>
+            Nom du fichier (sans extension)
+            <input type="text" name="file_name" required maxlength="80" value="<?= htmlspecialchars($torrent['file_name'] ?? '') ?>">
+        </label>
+
+        <label>
+            Taille du contenu (octets)
+            <?php
+                $fileSizeInput = isset($_POST['file_size'])
+                    ? (string) $_POST['file_size']
+                    : (string) ($torrent['file_size'] ?? 0);
+            ?>
+            <input type="number" name="file_size" min="0" step="any" required value="<?= htmlspecialchars($fileSizeInput) ?>">
         </label>
 
         <input type="hidden" name="user_id" value="<?= (int) ($torrent['user_id'] ?: ($user['id'] ?? 0)) ?>">
@@ -50,37 +65,20 @@
         </label>
 
         <label>
-            Nom du fichier
-            <input type="text" name="file_name" value="<?= htmlspecialchars($torrent['file_name'] ?? '') ?>">
+            Fichier torrent (.torrent) <?= $editing ? '' : '*' ?>
+            <input type="file" name="torrent_file" accept=".torrent,application/x-bittorrent" <?= $editing ? '' : 'required' ?>>
         </label>
+        <?php if (!empty($torrent['torrent_file_path'])) { ?>
+            <p>Fichier actuel : <a href="/torrents/<?= (int) $torrent['id'] ?>/download"><?= htmlspecialchars(($torrent['file_name'] ?? 'torrent') . '.torrent') ?></a></p>
+        <?php } ?>
 
         <label>
-            Taille (octets)
-            <input type="number" name="file_size" min="0" value="<?= (int) ($torrent['file_size'] ?? 0) ?>">
+            Image (JPG, PNG, GIF ou WebP) <?= $editing ? '' : '*' ?>
+            <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" <?= $editing ? '' : 'required' ?>>
         </label>
-
-        <label>
-            Seeders
-            <input type="number" name="seeders" min="0" value="<?= (int) ($torrent['seeders'] ?? 0) ?>">
-        </label>
-
-        <label>
-            Leechers
-            <input type="number" name="leechers" min="0" value="<?= (int) ($torrent['leechers'] ?? 0) ?>">
-        </label>
-
-        <label>
-            Statut
-            <select name="status_id" required <?= !$isAdmin ? 'disabled' : '' ?>>
-                <option value="">Choisir un statut</option>
-                <?php foreach ($statuses as $status) { ?>
-                    <option value="<?= (int) $status['id'] ?>" <?= (int) ($torrent['status_id'] ?? 0) === (int) $status['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($status['name']) ?>
-                    </option>
-                <?php } ?>
-            </select>
-            <?php if (!$isAdmin): ?><input type="hidden" name="status_id" value="<?= (int) ($torrent['status_id'] ?: 0) ?>"><?php endif; ?>
-        </label>
+        <?php if (!empty($torrent['image_path'])) { ?>
+            <p><img class="torrent-image-preview" src="<?= htmlspecialchars($torrent['image_path']) ?>" alt="Image actuelle du torrent"></p>
+        <?php } ?>
 
         <button type="submit"><?= $editing ? 'Enregistrer les modifications' : 'Créer le torrent' ?></button>
     </form>
