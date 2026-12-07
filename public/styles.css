@@ -1,0 +1,41 @@
+ /* --- Logo hover --- */
+    header .logo:hover {
+        color: #fbbf24;
+    }
+    /* --- Menu hover --- */
+    header .menu li a:hover {
+        color: #fbbf24;
+    }
+    /* --- Menu toggle (burger) et responsive --- */
+    @media (max-width: 768px) {
+        header .container {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        /* Menu vertical et masqué par défaut */
+        header .menu {
+            flex-direction: column !important;
+            width: 100%;
+            display: none;
+            margin-top: 10px;
+        }
+        /* Menu visible quand checkbox checked */
+        #menu-toggle:checked ~ nav .menu {
+            display: flex;
+        }
+        header .menu li {
+            margin: 10px 0;
+        }
+        /* Burger menu */
+        .menu-toggle {
+            display: block;
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 5px;
+        }
+    }
+    /* Desktop : cacher le burger */
+    .menu-toggle {
+        display: none;
+    }

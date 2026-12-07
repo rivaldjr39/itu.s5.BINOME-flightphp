@@ -1,0 +1,55 @@
+TO-DO LIST — TP Préparation Examen Décembre 2025
+
+1.  Préparation du projet
+
+-   Installer l’environnement PHP + Flight MVC.
+-   Préparer la base MySQL ou PostgreSQL.
+-   Créer la structure du projet (MVC).
+
+2.  Conception de la base de données Créer les tables : vehicule,
+    chauffeur, panne_vehicule, trajet, config_salaire,
+    versement_minimum, salaire_chauffeur.
+
+3.  Insérer des données de test
+
+-   Véhicules
+-   Chauffeurs
+-   Trajets
+-   Pannes
+-   Versements minimums
+
+4.  Requêtes SQL à produire
+
+-   Liste journalière véhicules + chauffeurs (km, recette, carburant)
+-   Bénéfice par véhicule
+-   Bénéfice par jour
+-   Trajets les plus rentables par jour
+
+5.  Gestion des pannes
+
+-   Véhicules disponibles à une date donnée
+-   Pourcentage de panne par mois (base 25 jours)
+
+6.  Gestion des salaires
+
+-   Calcul du salaire journalier (25% ou 8%)
+-   Historisation des anciens salaires
+
+7.  Interface Web (PHP Flight MVC)
+
+-   Formulaire trajet
+-   Formulaire panne
+-   Formulaire taux salaire
+-   Pages rapports et affichages
+
+8.  Vérifications & Tests
+
+-   Tester les requêtes SQL
+-   Vérifier les calculs
+-   Tester les pannes
+-   Vérifier la mise à jour des salaires
+
+9.  Finalisation
+
+-   Version propre du projet
+-   Documentation complète

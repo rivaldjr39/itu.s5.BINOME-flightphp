@@ -1,0 +1,35 @@
+<?php
+
+use app\controllers\AuthController;
+use app\controllers\TorrentController;
+use app\middlewares\AuthenticatedMiddleware;
+use app\middlewares\SecurityHeadersMiddleware;
+use flight\Engine;
+use flight\net\Router;
+
+/** 
+ * @var Router $router 
+ * @var Engine $app
+ */
+
+// This wraps all routes in the group with the SecurityHeadersMiddleware
+$authController = new AuthController(Flight::db());
+$torrentController = new TorrentController(Flight::db());
+
+$router->group('', function(Router $router) use ($authController, $torrentController) {
+	$router->get('/login', [$authController, 'showLogin']);
+	$router->post('/login', [$authController, 'login']);
+	$router->get('/register', [$authController, 'showRegister']);
+	$router->post('/register', [$authController, 'register']);
+	$router->post('/logout', [$authController, 'logout']);
+}, [ SecurityHeadersMiddleware::class ]);
+
+$router->group('', function(Router $router) use ($torrentController) {
+	$router->get('/', [$torrentController, 'index']);
+	$router->get('/torrents/create', [$torrentController, 'create']);
+	$router->post('/torrents', [$torrentController, 'store']);
+	$router->get('/torrents/@id/edit', [$torrentController, 'edit']);
+	$router->post('/torrents/@id/update', [$torrentController, 'update']);
+	$router->post('/torrents/@id/delete', [$torrentController, 'delete']);
+	$router->get('/torrents/@id', [$torrentController, 'show']);
+}, [SecurityHeadersMiddleware::class, AuthenticatedMiddleware::class]);
