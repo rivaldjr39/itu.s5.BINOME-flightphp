@@ -144,7 +144,7 @@ class TorrentController
             'message' => $_GET['message'] ?? null,
             'user' => $user,
             'csrf' => AuthModel::csrfToken(),
-            'canManage' => $isAdmin || $isOwner,
+            'canManage' => $isAdmin,
         ]);
     }
 

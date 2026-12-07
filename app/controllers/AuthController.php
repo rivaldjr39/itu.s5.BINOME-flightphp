@@ -21,6 +21,7 @@ class AuthController
             'errors' => [],
             'email' => '',
             'csrf' => AuthModel::csrfToken(),
+            'cspNonce' => Flight::get('csp_nonce'),
         ]);
     }
 
@@ -43,6 +44,7 @@ class AuthController
                 'errors' => $errors,
                 'email' => $email,
                 'csrf' => AuthModel::csrfToken(),
+                'cspNonce' => Flight::get('csp_nonce'),
             ]);
             return;
         }
@@ -56,6 +58,7 @@ class AuthController
             'errors' => [],
             'values' => ['username' => '', 'email' => ''],
             'csrf' => AuthModel::csrfToken(),
+            'cspNonce' => Flight::get('csp_nonce'),
         ]);
     }
 
@@ -97,6 +100,7 @@ class AuthController
                 'errors' => $errors,
                 'values' => $values,
                 'csrf' => AuthModel::csrfToken(),
+                'cspNonce' => Flight::get('csp_nonce'),
             ]);
             return;
         }

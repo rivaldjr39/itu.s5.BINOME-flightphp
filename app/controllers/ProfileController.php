@@ -29,6 +29,15 @@ class ProfileController
         }
 
         AuthModel::syncTransferStats((int) $user['id'], $user);
+        $uploadedBytes = (int) $user['uploaded_bytes'];
+        $downloadedBytes = (int) $user['downloaded_bytes'];
+        $user['formatted_uploaded_bytes'] = ByteFormatter::format($uploadedBytes);
+        $user['formatted_downloaded_bytes'] = ByteFormatter::format($downloadedBytes);
+        $user['formatted_ratio'] = $downloadedBytes > 0
+            ? number_format($uploadedBytes / $downloadedBytes, 2, ',', ' ')
+            : ($uploadedBytes > 0 ? '∞' : '0,00');
+        $user['role_label'] = ($user['role'] ?? '') === 'admin' ? 'Administrateur' : 'Membre';
+
         $uploads = $this->model->getUploads((int) $user['id']);
         foreach ($uploads as &$torrent) {
             $torrent['formatted_file_size'] = ByteFormatter::format((float) $torrent['file_size']);
@@ -41,10 +50,19 @@ class ProfileController
         }
         unset($torrent);
 
+        $uploadPreview = array_slice($uploads, 0, 5);
+        $moreUploads = array_slice($uploads, 5);
+        $downloadPreview = array_slice($downloads, 0, 5);
+        $moreDownloads = array_slice($downloads, 5);
+
         Flight::render('profile/show', [
             'profile' => $user,
             'uploads' => $uploads,
+            'uploadPreview' => $uploadPreview,
+            'moreUploads' => $moreUploads,
             'downloads' => $downloads,
+            'downloadPreview' => $downloadPreview,
+            'moreDownloads' => $moreDownloads,
             'user' => AuthModel::user(),
             'csrf' => AuthModel::csrfToken(),
         ]);

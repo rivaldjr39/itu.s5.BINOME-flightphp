@@ -10,10 +10,10 @@
 <?php include(__DIR__ . '/../header.php'); ?>
 
 <main>
-    <h2><?= $editing ? 'Modifier le torrent' : 'Créer un torrent' ?></h2>
+    <h2><?= $editing ? 'Modifier le torrent' : 'Envoyer un torrent' ?></h2>
 
     <?php if (!empty($errors)) { ?>
-        <div>
+        <div class="form-errors">
             <strong>Veuillez corriger les erreurs :</strong>
             <ul>
                 <?php foreach ($errors as $error) { ?>
@@ -77,7 +77,7 @@
             <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" <?= $editing ? '' : 'required' ?>>
         </label>
         <?php if (!empty($torrent['image_path'])) { ?>
-            <p><img src="<?= htmlspecialchars($torrent['image_path']) ?>" alt="Image actuelle du torrent" style="max-width: 240px; height: auto;"></p>
+            <p><img class="torrent-image-preview" src="<?= htmlspecialchars($torrent['image_path']) ?>" alt="Image actuelle du torrent"></p>
         <?php } ?>
 
         <button type="submit"><?= $editing ? 'Enregistrer les modifications' : 'Créer le torrent' ?></button>
