@@ -48,7 +48,8 @@ class AuthModel
     public function login(string $email, string $password): ?array
     {
         $statement = $this->db->prepare(
-            "SELECT id, username, email, password_hash, role, status
+            "SELECT id, username, email, password_hash, role, status,
+                    uploaded_bytes, downloaded_bytes
              FROM users
              WHERE email = :email
              LIMIT 1"
@@ -67,6 +68,8 @@ class AuthModel
             'username' => $user['username'],
             'email' => $user['email'],
             'role' => $user['role'],
+            'uploaded_bytes' => (int) $user['uploaded_bytes'],
+            'downloaded_bytes' => (int) $user['downloaded_bytes'],
         ];
 
         return $_SESSION['user'];
@@ -109,9 +112,25 @@ class AuthModel
     {
         self::startSession();
 
-        return isset($_SESSION['user']) && is_array($_SESSION['user'])
-            ? $_SESSION['user']
-            : null;
+        if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+            return null;
+        }
+
+        return array_merge([
+            'uploaded_bytes' => 53687091200,
+            'downloaded_bytes' => 1073741824,
+        ], $_SESSION['user']);
+    }
+
+    public static function syncTransferStats(int $userId, array $stats): void
+    {
+        self::startSession();
+        if (!isset($_SESSION['user']) || (int) ($_SESSION['user']['id'] ?? 0) !== $userId) {
+            return;
+        }
+
+        $_SESSION['user']['uploaded_bytes'] = (int) $stats['uploaded_bytes'];
+        $_SESSION['user']['downloaded_bytes'] = (int) $stats['downloaded_bytes'];
     }
 
     public static function isAdmin(): bool
