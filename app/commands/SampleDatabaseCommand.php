@@ -18,6 +18,7 @@ class SampleDatabaseCommand extends AbstractBaseCommand
         parent::__construct('init:torrent-db', 'Creates the torrent SQLite database and tables.', $config);
     }
 
+
     /**
      * Executes the function
      *
@@ -44,6 +45,31 @@ class SampleDatabaseCommand extends AbstractBaseCommand
             throw new \RuntimeException('Unable to read the SQLite schema file.');
         }
         $PdoWrapper->exec($schema);
+        $this->ensureSchemaColumns($PdoWrapper);
         $io->ok('Tables created!', true);
+    }
+
+    private function ensureSchemaColumns(PdoWrapper $database): void
+    {
+        $newColumns = [
+            'torrents' => [
+                'image_path' => 'TEXT',
+                'torrent_file_path' => 'TEXT',
+            ],
+            'users' => [
+                'uploaded_bytes' => 'INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0)',
+                'downloaded_bytes' => 'INTEGER NOT NULL DEFAULT 1073741824 CHECK (downloaded_bytes >= 0)',
+            ],
+        ];
+
+        foreach ($newColumns as $table => $columnsToAdd) {
+            $columns = $database->query('PRAGMA table_info(' . $table . ')')->fetchAll(\PDO::FETCH_ASSOC);
+            $existingColumns = array_column($columns, 'name');
+            foreach ($columnsToAdd as $column => $definition) {
+                if (!in_array($column, $existingColumns, true)) {
+                    $database->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' ' . $definition);
+                }
+            }
+        }
     }
 }

@@ -16,6 +16,9 @@
     <?php } ?>
 
     <p><?= nl2br(htmlspecialchars($torrent['description'] ?? '')) ?></p>
+    <?php if (!empty($torrent['image_path'])) { ?>
+        <p><img src="<?= htmlspecialchars($torrent['image_path']) ?>" alt="Image de <?= htmlspecialchars($torrent['title']) ?>" style="max-width: 480px; height: auto;"></p>
+    <?php } ?>
     <dl>
         <dt>Catégorie</dt>
         <dd><?= htmlspecialchars($torrent['category_name']) ?></dd>
@@ -23,8 +26,12 @@
         <dd><?= htmlspecialchars($torrent['username']) ?></dd>
         <dt>Nom du fichier</dt>
         <dd><?= htmlspecialchars($torrent['file_name'] ?? '') ?></dd>
+        <?php if (!empty($torrent['torrent_file_path'])) { ?>
+            <dt>Fichier torrent</dt>
+            <dd><a href="/torrents/<?= (int) $torrent['id'] ?>/download"><?= htmlspecialchars(($torrent['file_name'] ?? 'Télécharger') . '.torrent') ?></a></dd>
+        <?php } ?>
         <dt>Taille</dt>
-        <dd><?= (int) $torrent['file_size'] ?> octets</dd>
+        <dd><?= htmlspecialchars($torrent['formatted_file_size']) ?></dd>
         <dt>Seeders / Leechers</dt>
         <dd><?= (int) $torrent['seeders'] ?> / <?= (int) $torrent['leechers'] ?></dd>
         <dt>Statut</dt>

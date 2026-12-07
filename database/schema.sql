@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (role IN ('user', 'admin')),
     status TEXT NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'blocked')),
+    uploaded_bytes INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0),
+    downloaded_bytes INTEGER NOT NULL DEFAULT 1073741824 CHECK (downloaded_bytes >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -38,6 +40,8 @@ CREATE TABLE IF NOT EXISTS torrents (
     description TEXT,
     file_name TEXT,
     file_size INTEGER NOT NULL DEFAULT 0 CHECK (file_size >= 0),
+    image_path TEXT,
+    torrent_file_path TEXT,
     seeders INTEGER NOT NULL DEFAULT 0 CHECK (seeders >= 0),
     leechers INTEGER NOT NULL DEFAULT 0 CHECK (leechers >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -45,6 +49,16 @@ CREATE TABLE IF NOT EXISTS torrents (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
     FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS torrent_downloads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    torrent_id INTEGER NOT NULL,
+    downloaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, torrent_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (torrent_id) REFERENCES torrents(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -64,6 +78,8 @@ CREATE INDEX IF NOT EXISTS idx_torrents_status
     ON torrents(status_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_torrents_user
     ON torrents(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_torrent_downloads_user
+    ON torrent_downloads(user_id, downloaded_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user
     ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiration
