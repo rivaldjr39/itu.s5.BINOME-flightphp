@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inscription</title>
+    <link rel="stylesheet" href="/assets/css/styles.css">
 </head>
 <body>
 <main>
     <h1>Inscription</h1>
     <?php if (!empty($errors)): ?><div role="alert"><ul><?php foreach ($errors as $error): ?><li><?= htmlspecialchars($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-    <form method="post" action="/register">
+    <form class="auth-form" method="post" action="/register">
         <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
         <label for="username">Nom d’utilisateur</label>
         <input id="username" type="text" name="username" required value="<?= htmlspecialchars($values['username']) ?>">

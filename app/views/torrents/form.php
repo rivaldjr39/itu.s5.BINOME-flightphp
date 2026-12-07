@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des torrents</title>
+    <title>T411</title>
     <link rel="stylesheet" href="/assets/css/styles.css">
 </head>
 <body>
@@ -23,7 +23,7 @@
         </div>
     <?php } ?>
 
-    <form method="post" action="<?= $editing ? '/torrents/' . (int) $torrent['id'] . '/update' : '/torrents' ?>">
+    <form class="torrent-form" method="post" action="<?= $editing ? '/torrents/' . (int) $torrent['id'] . '/update' : '/torrents' ?>">
         <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
         <label>
             Titre
