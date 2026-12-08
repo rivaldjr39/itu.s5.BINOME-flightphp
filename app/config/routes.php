@@ -6,6 +6,7 @@ use app\controllers\ProfileController;
 use app\controllers\TorrentController;
 use app\middlewares\AuthenticatedMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\models\AuthModel;
 use flight\Engine;
 use flight\net\Router;
 
@@ -42,3 +43,11 @@ $router->group('', function(Router $router) use ($torrentController, $profileCon
 	$router->post('/torrents/@id/delete', [$torrentController, 'delete']);
 	$router->get('/torrents/@id', [$torrentController, 'show']);
 }, [SecurityHeadersMiddleware::class, AuthenticatedMiddleware::class]);
+
+$app->map('notFound', function() {
+	Flight::response()->status(404);
+	Flight::render('errors/404', [
+		'user' => AuthModel::user(),
+		'csrf' => AuthModel::csrfToken(),
+	]);
+});
