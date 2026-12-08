@@ -6,6 +6,7 @@ use app\controllers\ProfileController;
 use app\controllers\TorrentController;
 use app\middlewares\AuthenticatedMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\models\AuthModel;
 use flight\Engine;
 use flight\net\Router;
 
@@ -31,6 +32,7 @@ $router->group('', function(Router $router) use ($authController, $torrentContro
 $router->group('', function(Router $router) use ($torrentController, $profileController, $adminDashboardController) {
 	$router->get('/', [$torrentController, 'index']);
 	$router->get('/profile', [$profileController, 'show']);
+	$router->post('/profile/update', [$profileController, 'update']);
 	$router->get('/admin/dashboard', [$adminDashboardController, 'show']);
 	$router->get('/admin/torrents/pending', [$torrentController, 'pending']);
 	$router->post('/admin/torrents/@id/moderate', [$torrentController, 'moderate']);
@@ -42,3 +44,11 @@ $router->group('', function(Router $router) use ($torrentController, $profileCon
 	$router->post('/torrents/@id/delete', [$torrentController, 'delete']);
 	$router->get('/torrents/@id', [$torrentController, 'show']);
 }, [SecurityHeadersMiddleware::class, AuthenticatedMiddleware::class]);
+
+$app->map('notFound', function() {
+	Flight::response()->status(404);
+	Flight::render('errors/404', [
+		'user' => AuthModel::user(),
+		'csrf' => AuthModel::csrfToken(),
+	]);
+});

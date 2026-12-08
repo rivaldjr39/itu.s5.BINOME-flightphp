@@ -133,6 +133,17 @@ class AuthModel
         $_SESSION['user']['downloaded_bytes'] = (int) $stats['downloaded_bytes'];
     }
 
+    public static function syncProfile(int $userId, string $username, string $email): void
+    {
+        self::startSession();
+        if (!isset($_SESSION['user']) || (int) ($_SESSION['user']['id'] ?? 0) !== $userId) {
+            return;
+        }
+
+        $_SESSION['user']['username'] = $username;
+        $_SESSION['user']['email'] = $email;
+    }
+
     public static function isAdmin(): bool
     {
         $user = self::user();

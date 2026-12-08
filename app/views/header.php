@@ -47,3 +47,4 @@
         </nav>
     </div>
 </header>
+<script src="/assets/js/confirm-delete.js" nonce="<?= htmlspecialchars(Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>" defer></script>

@@ -324,6 +324,61 @@ main > section h3 {
     letter-spacing: -.015em;
 }
 
+.not-found-page {
+    display: grid;
+    min-height: calc(100vh - 78px);
+    align-content: center;
+    justify-items: center;
+}
+
+.not-found-card {
+    width: min(560px, 100%);
+    text-align: center;
+}
+
+.not-found-card .not-found-code {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-size: clamp(72px, 14vw, 128px);
+    font-weight: 800;
+    letter-spacing: -.08em;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(96, 214, 178, .2);
+}
+
+.not-found-card h1 {
+    margin: 0;
+    color: var(--text);
+    font-size: clamp(25px, 4vw, 34px);
+    letter-spacing: -.035em;
+    line-height: 1.2;
+}
+
+.not-found-card > p:not(.not-found-code) {
+    margin: 12px 0 24px;
+    color: var(--muted);
+}
+
+.not-found-home {
+    display: inline-flex;
+    min-height: 44px;
+    padding: 10px 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    color: #071712;
+    background: var(--accent);
+    font-weight: 700;
+    transition: background .15s ease, transform .15s ease;
+}
+
+.not-found-home:hover {
+    color: #071712;
+    background: #8be8ca;
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
 dl {
     display: grid;
     margin: 0;
@@ -646,6 +701,30 @@ main p > img {
 .form-errors ul,
 [role="alert"] ul {
     margin: 7px 0 0;
+}
+
+.breadcrumbs {
+    display: flex;
+    margin: 0 0 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.breadcrumbs a {
+    color: #b7c9cd;
+}
+
+.breadcrumbs a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.breadcrumbs [aria-current="page"] {
+    color: var(--text);
+    overflow-wrap: anywhere;
 }
 
 main nav[aria-label="Pagination"] {
@@ -1188,7 +1267,8 @@ a.dashboard-stat-card:hover {
 }
 
 .torrent-detail-message,
-.torrent-detail-notice {
+.torrent-detail-notice,
+.torrent-list-message {
     margin: 0 0 16px;
     padding: 13px 16px;
     border: 1px solid rgba(96, 214, 178, .25);
@@ -1699,9 +1779,78 @@ a.dashboard-stat-card:hover {
 
 .profile-page > .profile-section.profile-account {
    display: flex;
+   flex-wrap: wrap;
    align-items: center;
    justify-content: space-between;
    gap: 18px;
+}
+
+.profile-account-heading {
+   min-width: 220px;
+}
+
+.profile-edit-form {
+   display: grid;
+   width: 100%;
+   gap: 14px;
+}
+
+.profile-edit-fields {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 14px;
+}
+
+.profile-edit-fields label {
+   color: var(--muted);
+   font-size: 12px;
+   font-weight: 650;
+}
+
+.profile-edit-fields input {
+   min-height: 42px;
+   padding: 9px 12px;
+   border: 1px solid var(--line);
+   border-radius: 8px;
+   color: var(--text);
+   background: rgba(7, 20, 17, .8);
+}
+
+.profile-edit-fields input:focus {
+   border-color: var(--accent-strong);
+   box-shadow: 0 0 0 3px rgba(96, 214, 178, .13);
+   outline: none;
+}
+
+.profile-save {
+   justify-self: start;
+   min-height: 40px;
+   padding: 9px 14px;
+   border: 1px solid var(--accent-strong);
+   border-radius: 8px;
+   color: #071712;
+   background: var(--accent);
+   cursor: pointer;
+   font-weight: 750;
+}
+
+.profile-save:hover {
+   background: #8be8ca;
+}
+
+.profile-success {
+   width: 100%;
+   margin: 0;
+   padding: 10px 12px;
+   border: 1px solid rgba(96, 214, 178, .3);
+   border-radius: 8px;
+   color: #a4f0d8;
+   background: rgba(96, 214, 178, .08);
+}
+
+.profile-account .form-errors {
+   width: 100%;
+   margin: 0;
 }
 
 .profile-section h2 {
@@ -1911,6 +2060,10 @@ a.dashboard-stat-card:hover {
 
    .profile-page > .profile-section {
        padding: 17px;
+   }
+
+   .profile-edit-fields {
+       grid-template-columns: 1fr;
    }
 }
 

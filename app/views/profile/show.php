@@ -15,7 +15,6 @@
                 <img src="/assets/icons/person-circle.svg" alt="">
             </span>
             <div>
-                <p class="profile-kicker">ESPACE PERSONNEL</p>
                 <h1><?= htmlspecialchars($profile['username'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="profile-email"><?= htmlspecialchars($profile['email'], ENT_QUOTES, 'UTF-8') ?></p>
             </div>
@@ -51,11 +50,29 @@
     </div>
 
     <section class="profile-section profile-account">
-        <div>
+        <div class="profile-account-heading">
             <h2>Informations du compte</h2>
             <p>Membre depuis <?= htmlspecialchars($profile['created_at'], ENT_QUOTES, 'UTF-8') ?></p>
         </div>
         <span class="profile-role"><?= htmlspecialchars($profile['role_label'], ENT_QUOTES, 'UTF-8') ?></span>
+        <?php if (!empty($message)): ?>
+            <p class="profile-success" role="status"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+        <?php if (!empty($errors)): ?>
+            <div class="form-errors" role="alert">
+                <?= htmlspecialchars(implode(' ', $errors), ENT_QUOTES, 'UTF-8') ?>
+            </div>
+        <?php endif; ?>
+        <form class="profile-edit-form" method="post" action="/profile/update">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+            <div class="profile-edit-fields">
+                <label for="profile-username">Nom d’utilisateur</label>
+                <input id="profile-username" type="text" name="username" autocomplete="username" required minlength="3" maxlength="50" value="<?= htmlspecialchars($profileValues['username'], ENT_QUOTES, 'UTF-8') ?>">
+                <label for="profile-email">Adresse e-mail</label>
+                <input id="profile-email" type="email" name="email" autocomplete="email" required value="<?= htmlspecialchars($profileValues['email'], ENT_QUOTES, 'UTF-8') ?>">
+            </div>
+            <button class="profile-save" type="submit">Enregistrer les modifications</button>
+        </form>
     </section>
 
     <section class="profile-section">
@@ -96,7 +113,7 @@
                                 <td>
                                     <div class="profile-actions">
                                         <a class="profile-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                        <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                        <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" data-confirm="Supprimer ce torrent ?">
                                             <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                             <button class="profile-delete" type="submit">Supprimer</button>
                                         </form>
@@ -133,7 +150,7 @@
                                         <td>
                                             <div class="profile-actions">
                                                 <a class="profile-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" data-confirm="Supprimer ce torrent ?">
                                                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                                     <button class="profile-delete" type="submit">Supprimer</button>
                                                 </form>

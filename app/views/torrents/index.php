@@ -15,7 +15,7 @@
 
 
     <?php if (!empty($message)) { ?>
-        <p><?= htmlspecialchars($message) ?></p>
+        <p class="torrent-list-message" role="status"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
     <?php } ?>
 
     <form class="torrent-filters" method="get" action="/">
@@ -71,7 +71,7 @@
                                 <a class="torrent-row-action torrent-row-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">
                                     <img src="/assets/icons/pencil-square.svg" alt="" aria-hidden="true">
                                 </a>
-                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" data-confirm="Supprimer ce torrent ?">
                                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf) ?>">
                                     <button class="torrent-row-action torrent-row-delete" type="submit">
                                         <img src="/assets/icons/trash3.svg" alt="" aria-hidden="true">
