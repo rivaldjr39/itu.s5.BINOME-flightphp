@@ -10,6 +10,20 @@
 <?php include(__DIR__ . '/../header.php'); ?>
 
 <main>
+    <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+        <a href="/">Accueil</a>
+        <span aria-hidden="true">/</span>
+        <a href="/">Torrents</a>
+        <span aria-hidden="true">/</span>
+        <?php if ($editing): ?>
+            <a href="/torrents/<?= (int) $torrent['id'] ?>"><?= htmlspecialchars($torrent['title'] ?? 'Torrent', ENT_QUOTES, 'UTF-8') ?></a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Modifier</span>
+        <?php else: ?>
+            <span aria-current="page">Envoyer un torrent</span>
+        <?php endif; ?>
+    </nav>
+
     <h2><?= $editing ? 'Modifier le torrent' : 'Envoyer un torrent' ?></h2>
 
     <?php if (!empty($errors)) { ?>
