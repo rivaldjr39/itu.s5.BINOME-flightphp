@@ -703,6 +703,30 @@ main p > img {
     margin: 7px 0 0;
 }
 
+.breadcrumbs {
+    display: flex;
+    margin: 0 0 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.breadcrumbs a {
+    color: #b7c9cd;
+}
+
+.breadcrumbs a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.breadcrumbs [aria-current="page"] {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
 main nav[aria-label="Pagination"] {
     display: flex;
     margin-top: 22px;
