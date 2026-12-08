@@ -15,7 +15,6 @@
                 <img src="/assets/icons/person-circle.svg" alt="">
             </span>
             <div>
-                <p class="profile-kicker">ESPACE PERSONNEL</p>
                 <h1><?= htmlspecialchars($profile['username'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="profile-email"><?= htmlspecialchars($profile['email'], ENT_QUOTES, 'UTF-8') ?></p>
             </div>
