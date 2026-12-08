@@ -32,6 +32,7 @@ $router->group('', function(Router $router) use ($authController, $torrentContro
 $router->group('', function(Router $router) use ($torrentController, $profileController, $adminDashboardController) {
 	$router->get('/', [$torrentController, 'index']);
 	$router->get('/profile', [$profileController, 'show']);
+	$router->post('/profile/update', [$profileController, 'update']);
 	$router->get('/admin/dashboard', [$adminDashboardController, 'show']);
 	$router->get('/admin/torrents/pending', [$torrentController, 'pending']);
 	$router->post('/admin/torrents/@id/moderate', [$torrentController, 'moderate']);

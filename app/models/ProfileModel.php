@@ -24,6 +24,16 @@ class ProfileModel
         return $user ?: null;
     }
 
+    public function updateUser(int $id, string $username, string $email): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET username = ?, email = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?'
+        );
+        $statement->execute([$username, strtolower($email), $id]);
+    }
+
     public function getUploads(int $userId): array
     {
         $statement = $this->db->prepare(

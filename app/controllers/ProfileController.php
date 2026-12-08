@@ -6,6 +6,7 @@ use app\models\AuthModel;
 use app\models\ProfileModel;
 use app\utils\ByteFormatter;
 use Flight;
+use PDOException;
 
 class ProfileController
 {
@@ -16,7 +17,7 @@ class ProfileController
         $this->model = new ProfileModel($db);
     }
 
-    public function show(): void
+    public function show(array $errors = [], array $values = []): void
     {
         $sessionUser = AuthModel::user();
         if ($sessionUser === null) {
@@ -65,6 +66,49 @@ class ProfileController
             'moreDownloads' => $moreDownloads,
             'user' => AuthModel::user(),
             'csrf' => AuthModel::csrfToken(),
+            'errors' => $errors,
+            'message' => trim((string) ($_GET['message'] ?? '')),
+            'profileValues' => $values ?: [
+                'username' => $user['username'],
+                'email' => $user['email'],
+            ],
         ]);
+    }
+
+    public function update(): void
+    {
+        $sessionUser = AuthModel::user();
+        if ($sessionUser === null) {
+            Flight::halt(403, 'Connectez-vous pour modifier votre profil.');
+        }
+
+        $values = [
+            'username' => trim((string) ($_POST['username'] ?? '')),
+            'email' => trim((string) ($_POST['email'] ?? '')),
+        ];
+        $errors = [];
+
+        if (!AuthModel::validCsrfToken($_POST['_csrf'] ?? null)) {
+            $errors['general'] = 'Votre formulaire a expiré. Veuillez réessayer.';
+        }
+        if (strlen($values['username']) < 3 || strlen($values['username']) > 50) {
+            $errors['username'] = 'Le nom d’utilisateur doit contenir entre 3 et 50 caractères.';
+        }
+        if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide.';
+        }
+
+        if (!$errors) {
+            try {
+                $this->model->updateUser((int) $sessionUser['id'], $values['username'], $values['email']);
+                AuthModel::syncProfile((int) $sessionUser['id'], $values['username'], strtolower($values['email']));
+                Flight::redirect('/profile?message=' . urlencode('Profil mis à jour.'));
+                return;
+            } catch (PDOException $exception) {
+                $errors['general'] = 'Ce nom d’utilisateur ou cette adresse e-mail est déjà utilisé(e).';
+            }
+        }
+
+        $this->show($errors, $values);
     }
 }
