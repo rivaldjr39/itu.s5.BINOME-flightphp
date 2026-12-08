@@ -113,7 +113,7 @@
                                 <td>
                                     <div class="profile-actions">
                                         <a class="profile-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                        <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                        <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" data-confirm="Supprimer ce torrent ?">
                                             <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                             <button class="profile-delete" type="submit">Supprimer</button>
                                         </form>
@@ -150,7 +150,7 @@
                                         <td>
                                             <div class="profile-actions">
                                                 <a class="profile-edit" href="/torrents/<?= (int) $torrent['id'] ?>/edit">Modifier</a>
-                                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" onsubmit="return confirm('Supprimer ce torrent ?');">
+                                                <form method="post" action="/torrents/<?= (int) $torrent['id'] ?>/delete" data-confirm="Supprimer ce torrent ?">
                                                     <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                                     <button class="profile-delete" type="submit">Supprimer</button>
                                                 </form>
