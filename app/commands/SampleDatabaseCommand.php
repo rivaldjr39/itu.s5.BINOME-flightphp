@@ -60,6 +60,9 @@ class SampleDatabaseCommand extends AbstractBaseCommand
                 'email_verified_at' => 'TEXT',
                 'email_verification_token_hash' => 'TEXT',
                 'email_verification_expires_at' => 'TEXT',
+                'pending_email' => 'TEXT',
+                'pending_email_verification_token_hash' => 'TEXT',
+                'pending_email_verification_expires_at' => 'TEXT',
                 'uploaded_bytes' => 'INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0)',
                 'downloaded_bytes' => 'INTEGER NOT NULL DEFAULT 1073741824 CHECK (downloaded_bytes >= 0)',
             ],
@@ -74,5 +77,11 @@ class SampleDatabaseCommand extends AbstractBaseCommand
                 }
             }
         }
+
+        $database->exec(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_pending_email
+             ON users(pending_email)
+             WHERE pending_email IS NOT NULL'
+        );
     }
 }

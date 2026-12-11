@@ -5,16 +5,21 @@ namespace app\controllers;
 use app\models\AuthModel;
 use app\models\ProfileModel;
 use app\utils\ByteFormatter;
+use app\utils\EmailVerificationMailer;
 use Flight;
 use PDOException;
 
 class ProfileController
 {
+    private $db;
     private $model;
+    private $emailMailer;
 
-    public function __construct($db)
+    public function __construct($db, EmailVerificationMailer $emailMailer)
     {
+        $this->db = $db;
         $this->model = new ProfileModel($db);
+        $this->emailMailer = $emailMailer;
     }
 
     public function show(array $errors = [], array $values = []): void
@@ -99,19 +104,50 @@ class ProfileController
         }
 
         if (!$errors) {
+            $emailChanged = strtolower($values['email']) !== strtolower($sessionUser['email']);
+            if ($emailChanged && !$this->emailMailer->isConfigured()) {
+                $errors['general'] = 'Le service de vérification par e-mail n’est pas configuré.';
+            }
+        }
+
+        if (!$errors) {
             try {
-                $emailChanged = strtolower($values['email']) !== strtolower($sessionUser['email']);
-                $this->model->updateUser((int) $sessionUser['id'], $values['username'], $values['email']);
-                AuthModel::syncProfile((int) $sessionUser['id'], $values['username'], strtolower($values['email']));
+                $this->db->beginTransaction();
+                $this->model->updateUser((int) $sessionUser['id'], $values['username']);
                 if ($emailChanged) {
-                    Flight::redirect('/login?message=' . urlencode(
-                        'Adresse e-mail modifiée. Vérifiez la nouvelle adresse ou demandez un nouveau lien de vérification.'
-                    ));
+                    $token = $this->model->requestEmailChange((int) $sessionUser['id'], $values['email']);
+                    if ($token === null) {
+                        $this->db->rollBack();
+                        $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+                    } elseif (!$this->emailMailer->send(strtolower($values['email']), $token)) {
+                        $this->db->rollBack();
+                        $errors['general'] = 'Le lien de confirmation n’a pas pu être envoyé. Votre adresse actuelle est conservée.';
+                    } else {
+                        $this->db->commit();
+                        AuthModel::syncProfile(
+                            (int) $sessionUser['id'],
+                            $values['username'],
+                            $sessionUser['email']
+                        );
+                        Flight::redirect('/profile?message=' . urlencode(
+                            'Un lien a été envoyé à la nouvelle adresse. Votre adresse actuelle reste active jusqu’à confirmation.'
+                        ));
+                        return;
+                    }
+                } else {
+                    $this->db->commit();
+                    AuthModel::syncProfile(
+                        (int) $sessionUser['id'],
+                        $values['username'],
+                        $sessionUser['email']
+                    );
+                    Flight::redirect('/profile?message=' . urlencode('Profil mis à jour.'));
                     return;
                 }
-                Flight::redirect('/profile?message=' . urlencode('Profil mis à jour.'));
-                return;
             } catch (PDOException $exception) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
                 $errors['general'] = 'Ce nom d’utilisateur ou cette adresse e-mail est déjà utilisé(e).';
             }
         }

@@ -127,24 +127,100 @@ class AuthModel
         ];
     }
 
-    public function verifyEmail(string $token): bool
+    /**
+     * @return array{status: 'verified', id: int, username: string, email: string}|array{status: 'email_conflict'}|array{status: 'invalid'}
+     */
+    public function verifyEmail(string $token): array
     {
         if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
-            return false;
+            return ['status' => 'invalid'];
+        }
+
+        $tokenHash = hash('sha256', $token);
+        $statement = $this->db->prepare(
+            'SELECT id, username, email
+             FROM users
+             WHERE email_verification_token_hash = :token_hash
+               AND email_verification_expires_at > CURRENT_TIMESTAMP
+               AND email_verified_at IS NULL'
+        );
+        $statement->execute([':token_hash' => $tokenHash]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+
+        if ($user) {
+            $statement = $this->db->prepare(
+                "UPDATE users
+                 SET email_verified_at = CURRENT_TIMESTAMP,
+                     email_verification_token_hash = NULL,
+                     email_verification_expires_at = NULL
+                 WHERE id = :id
+                   AND email_verification_token_hash = :token_hash
+                   AND email_verification_expires_at > CURRENT_TIMESTAMP
+                   AND email_verified_at IS NULL"
+            );
+            $statement->execute([
+                ':id' => (int) $user['id'],
+                ':token_hash' => $tokenHash,
+            ]);
+
+            return $statement->rowCount() === 1
+                ? [
+                    'status' => 'verified',
+                    'id' => (int) $user['id'],
+                    'username' => $user['username'],
+                    'email' => $user['email'],
+                ]
+                : ['status' => 'invalid'];
         }
 
         $statement = $this->db->prepare(
-            "UPDATE users
-             SET email_verified_at = CURRENT_TIMESTAMP,
-                 email_verification_token_hash = NULL,
-                 email_verification_expires_at = NULL
-             WHERE email_verification_token_hash = :token_hash
-               AND email_verification_expires_at > CURRENT_TIMESTAMP
-               AND email_verified_at IS NULL"
+            'SELECT id, username, pending_email
+             FROM users
+             WHERE pending_email_verification_token_hash = :token_hash
+               AND pending_email_verification_expires_at > CURRENT_TIMESTAMP
+               AND pending_email IS NOT NULL'
         );
-        $statement->execute([':token_hash' => hash('sha256', $token)]);
+        $statement->execute([':token_hash' => $tokenHash]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            return ['status' => 'invalid'];
+        }
 
-        return $statement->rowCount() === 1;
+        try {
+            $statement = $this->db->prepare(
+                "UPDATE users
+                 SET email = pending_email,
+                     email_verified_at = CURRENT_TIMESTAMP,
+                     email_verification_token_hash = NULL,
+                     email_verification_expires_at = NULL,
+                     pending_email = NULL,
+                     pending_email_verification_token_hash = NULL,
+                     pending_email_verification_expires_at = NULL,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id
+                   AND pending_email_verification_token_hash = :token_hash
+                   AND pending_email_verification_expires_at > CURRENT_TIMESTAMP"
+            );
+            $statement->execute([
+                ':id' => (int) $user['id'],
+                ':token_hash' => $tokenHash,
+            ]);
+        } catch (\PDOException $exception) {
+            if (($exception->errorInfo[0] ?? null) === '23000') {
+                return ['status' => 'email_conflict'];
+            }
+
+            throw $exception;
+        }
+
+        return $statement->rowCount() === 1
+            ? [
+                'status' => 'verified',
+                'id' => (int) $user['id'],
+                'username' => $user['username'],
+                'email' => $user['pending_email'],
+            ]
+            : ['status' => 'invalid'];
     }
 
     public function renewVerificationToken(string $email): ?string
@@ -156,6 +232,21 @@ class AuthModel
                  email_verification_expires_at = datetime('now', '+1 day')
              WHERE email = :email
                AND email_verified_at IS NULL"
+        );
+        $statement->execute([
+            ':token_hash' => hash('sha256', $token),
+            ':email' => strtolower(trim($email)),
+        ]);
+
+        if ($statement->rowCount() === 1) {
+            return $token;
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET pending_email_verification_token_hash = :token_hash,
+                 pending_email_verification_expires_at = datetime('now', '+1 day')
+             WHERE pending_email = :email"
         );
         $statement->execute([
             ':token_hash' => hash('sha256', $token),

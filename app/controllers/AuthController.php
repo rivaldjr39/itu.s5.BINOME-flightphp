@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\AuthModel;
+use app\utils\EmailVerificationMailer;
 use Flight;
 use PDOException;
 
@@ -10,22 +11,25 @@ class AuthController
 {
     private $db;
     private $authModel;
-    private $appUrl;
-    private $mailFrom;
+    private $emailMailer;
 
-    public function __construct($db, string $appUrl, string $mailFrom)
+    public function __construct($db, EmailVerificationMailer $emailMailer)
     {
         $this->db = $db;
         $this->authModel = new AuthModel($db);
-        $this->appUrl = $appUrl;
-        $this->mailFrom = $mailFrom;
+        $this->emailMailer = $emailMailer;
     }
 
     public function showLogin(): void
     {
+        AuthModel::startSession();
+        $verificationLink = $_SESSION['_email_verification_preview_link'] ?? null;
+        unset($_SESSION['_email_verification_preview_link']);
+
         Flight::render('auth/login', [
             'errors' => [],
             'email' => '',
+            'verificationLink' => $verificationLink,
             'csrf' => AuthModel::csrfToken(),
             'cspNonce' => Flight::get('csp_nonce'),
         ]);
@@ -98,7 +102,7 @@ class AuthController
             $errors['password_confirmation'] = 'Les mots de passe ne correspondent pas.';
         }
 
-        if (!$errors && !$this->hasMailConfiguration()) {
+        if (!$errors && !$this->emailMailer->isConfigured()) {
             $errors['general'] = 'Le service de vérification par e-mail n’est pas configuré.';
         }
 
@@ -106,11 +110,15 @@ class AuthController
             try {
                 $this->db->beginTransaction();
                 $account = $this->authModel->register($values['username'], $password, $values['email']);
-                if (!$this->sendVerificationEmail($account['email'], $account['verification_token'])) {
+                $emailSent = $this->emailMailer->send($account['email'], $account['verification_token']);
+                if (!$emailSent && !$this->emailMailer->previewLinkEnabled()) {
                     $this->db->rollBack();
                     $errors['general'] = 'Le courriel de vérification n’a pas pu être envoyé. Aucun compte n’a été créé.';
                 } else {
                     $this->db->commit();
+                    if ($this->emailMailer->previewLinkEnabled()) {
+                        $this->storePreviewLink($account['verification_token']);
+                    }
                 }
             } catch (PDOException $exception) {
                 if ($this->db->inTransaction()) {
@@ -130,15 +138,28 @@ class AuthController
             return;
         }
 
-        Flight::redirect('/login?message=' . urlencode('Compte créé. Un lien de vérification vous a été envoyé par e-mail.'));
+        $message = $this->emailMailer->previewLinkEnabled()
+            ? 'Compte créé. Utilisez le lien de vérification affiché ci-dessous.'
+            : 'Compte créé. Un lien de vérification vous a été envoyé par e-mail.';
+        Flight::redirect('/login?message=' . urlencode($message));
     }
 
     public function verifyEmail(): void
     {
         $token = (string) ($_GET['token'] ?? '');
-        $message = $this->authModel->verifyEmail($token)
-            ? 'Adresse e-mail vérifiée. Vous pouvez vous connecter.'
-            : 'Ce lien de vérification est invalide ou a expiré.';
+        $verification = $this->authModel->verifyEmail($token);
+        if ($verification['status'] === 'verified') {
+            AuthModel::syncProfile(
+                $verification['id'],
+                $verification['username'],
+                $verification['email']
+            );
+            $message = 'Adresse e-mail vérifiée. Vous pouvez vous connecter.';
+        } elseif ($verification['status'] === 'email_conflict') {
+            $message = 'Cette adresse est déjà utilisée par un autre compte. Choisissez une autre adresse dans votre profil.';
+        } else {
+            $message = 'Ce lien de vérification est invalide ou a expiré.';
+        }
 
         Flight::redirect('/login?message=' . urlencode($message));
     }
@@ -150,15 +171,19 @@ class AuthController
         }
 
         $email = trim((string) ($_POST['email'] ?? ''));
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) && $this->hasMailConfiguration()) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) && $this->emailMailer->isConfigured()) {
             try {
                 $this->db->beginTransaction();
                 $token = $this->authModel->renewVerificationToken($email);
-                if ($token !== null && !$this->sendVerificationEmail($email, $token)) {
+                $emailSent = $token !== null && $this->emailMailer->send($email, $token);
+                if ($token !== null && !$emailSent && !$this->emailMailer->previewLinkEnabled()) {
                     $this->db->rollBack();
                     error_log('Unable to send an email verification link.');
                 } else {
                     $this->db->commit();
+                    if ($token !== null && $this->emailMailer->previewLinkEnabled()) {
+                        $this->storePreviewLink($token);
+                    }
                 }
             } catch (PDOException $exception) {
                 if ($this->db->inTransaction()) {
@@ -166,13 +191,19 @@ class AuthController
                 }
                 error_log('Unable to process an email verification resend.');
             }
-        } elseif (!$this->hasMailConfiguration()) {
+        } elseif (!$this->emailMailer->isConfigured()) {
             error_log('Email verification is not configured; resend request was not processed.');
         }
 
         Flight::redirect('/login?message=' . urlencode(
             'Si cette adresse correspond à un compte non vérifié, un nouveau lien de vérification sera envoyé.'
         ));
+    }
+
+    private function storePreviewLink(string $token): void
+    {
+        AuthModel::startSession();
+        $_SESSION['_email_verification_preview_link'] = $this->emailMailer->verificationUrl($token);
     }
 
     public function logout(): void
@@ -185,33 +216,4 @@ class AuthController
         Flight::redirect('/login?message=' . urlencode('Vous êtes déconnecté.'));
     }
 
-    private function sendVerificationEmail(string $email, string $token): bool
-    {
-        if (!$this->hasMailConfiguration()) {
-            return false;
-        }
-
-        $verificationUrl = rtrim($this->appUrl, '/')
-            . '/verify-email?token=' . rawurlencode($token);
-        $message = "Bonjour,\n\n"
-            . "Pour vérifier votre adresse e-mail, ouvrez ce lien (valable 24 heures) :\n"
-            . $verificationUrl . "\n\n"
-            . "Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message.";
-        $headers = "From: T411 <{$this->mailFrom}>\r\n"
-            . "Content-Type: text/plain; charset=UTF-8";
-
-        return mail($email, 'Vérifiez votre adresse e-mail', $message, $headers);
-    }
-
-    private function hasMailConfiguration(): bool
-    {
-        $urlParts = parse_url($this->appUrl);
-
-        return filter_var($this->appUrl, FILTER_VALIDATE_URL) !== false
-            && isset($urlParts['scheme'], $urlParts['host'])
-            && in_array($urlParts['scheme'], ['http', 'https'], true)
-            && !isset($urlParts['query'])
-            && !isset($urlParts['fragment'])
-            && filter_var($this->mailFrom, FILTER_VALIDATE_EMAIL) !== false;
-    }
 }

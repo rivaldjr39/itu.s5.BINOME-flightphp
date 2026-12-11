@@ -14,7 +14,7 @@ class ProfileModel
     public function findUser(int $id): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, username, email, role, uploaded_bytes, downloaded_bytes, created_at
+            'SELECT id, username, email, pending_email, role, uploaded_bytes, downloaded_bytes, created_at
              FROM users
              WHERE id = ?'
         );
@@ -24,27 +24,46 @@ class ProfileModel
         return $user ?: null;
     }
 
-    public function updateUser(int $id, string $username, string $email): void
+    public function updateUser(int $id, string $username): void
     {
         $statement = $this->db->prepare(
             'UPDATE users
-             SET username = ?,
-                 email_verified_at = CASE WHEN email = ? THEN email_verified_at ELSE NULL END,
-                 email_verification_token_hash = CASE WHEN email = ? THEN email_verification_token_hash ELSE NULL END,
-                 email_verification_expires_at = CASE WHEN email = ? THEN email_verification_expires_at ELSE NULL END,
-                 email = ?,
-                 updated_at = CURRENT_TIMESTAMP
+             SET username = ?, updated_at = CURRENT_TIMESTAMP
              WHERE id = ?'
         );
-        $normalizedEmail = strtolower($email);
+        $statement->execute([$username, $id]);
+    }
+
+    public function requestEmailChange(int $id, string $email): ?string
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $statement = $this->db->prepare(
+            'SELECT 1
+             FROM users
+             WHERE (email = ? OR pending_email = ?) AND id != ?
+             LIMIT 1'
+        );
+        $statement->execute([$normalizedEmail, $normalizedEmail, $id]);
+        if ($statement->fetchColumn() !== false) {
+            return null;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET pending_email = ?,
+                 pending_email_verification_token_hash = ?,
+                 pending_email_verification_expires_at = datetime('now', '+1 day'),
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?"
+        );
         $statement->execute([
-            $username,
             $normalizedEmail,
-            $normalizedEmail,
-            $normalizedEmail,
-            $normalizedEmail,
+            hash('sha256', $token),
             $id,
         ]);
+
+        return $statement->rowCount() === 1 ? $token : null;
     }
 
     public function getUploads(int $userId): array

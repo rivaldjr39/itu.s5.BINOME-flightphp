@@ -64,6 +64,7 @@ $app->set('csp_nonce', $nonce);
 return [
 	'app_url' => 'http://localhost:8000',
 	'mail_from' => 'no-reply@torrent.com',
+	'email_verification_preview_link' => true,
 
 	/**************************************
 	 *         Database Settings          *
