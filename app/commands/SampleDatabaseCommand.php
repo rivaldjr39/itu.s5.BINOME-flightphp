@@ -67,6 +67,10 @@ class SampleDatabaseCommand extends AbstractBaseCommand
                 'uploaded_bytes' => 'INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0)',
                 'downloaded_bytes' => 'INTEGER NOT NULL DEFAULT 1073741824 CHECK (downloaded_bytes >= 0)',
             ],
+            'torrent_status_history' => [
+                'actor_user_id' => 'INTEGER',
+                'actor_username' => "TEXT NOT NULL DEFAULT 'Utilisateur supprimé'",
+            ],
         ];
 
         foreach ($newColumns as $table => $columnsToAdd) {
@@ -78,6 +82,24 @@ class SampleDatabaseCommand extends AbstractBaseCommand
                 }
             }
         }
+
+        $historyColumns = $database->query('PRAGMA table_info(torrent_status_history)')->fetchAll(\PDO::FETCH_ASSOC);
+        $historyColumnNames = array_column($historyColumns, 'name');
+        if (in_array('changed_by_user_id', $historyColumnNames, true)) {
+            $database->exec(
+                'UPDATE torrent_status_history
+                 SET actor_user_id = COALESCE(actor_user_id, changed_by_user_id)
+                 WHERE changed_by_user_id IS NOT NULL'
+            );
+        }
+        $database->exec(
+            "UPDATE torrent_status_history
+             SET actor_username = COALESCE(
+                 (SELECT username FROM users WHERE users.id = torrent_status_history.actor_user_id),
+                 'Utilisateur supprimé'
+             )
+             WHERE actor_username = ''"
+        );
 
         $database->exec(
             'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_pending_email

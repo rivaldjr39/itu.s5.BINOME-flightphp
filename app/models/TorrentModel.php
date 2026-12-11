@@ -5,6 +5,12 @@ namespace app\models;
 
 class TorrentModel
 {
+    private const ALLOWED_STATUS_TRANSITIONS = [
+        'pending' => ['published', 'rejected'],
+        'published' => [],
+        'rejected' => [],
+    ];
+
     private $db;
 
     public function __construct($db)
@@ -104,6 +110,19 @@ class TorrentModel
         return $torrent ?: null;
     }
 
+    public function getStatusHistory(int $torrentId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT old_status, new_status, actor_username, changed_at
+             FROM torrent_status_history
+             WHERE torrent_id = :torrent_id
+             ORDER BY changed_at ASC, id ASC'
+        );
+        $statement->execute([':torrent_id' => $torrentId]);
+
+        return $statement->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function getPendingTorrents(): array
     {
         return $this->db->query(
@@ -170,9 +189,7 @@ class TorrentModel
 
     public function setPendingStatus(int $id, string $status, int $actorUserId, string $actorUsername): bool
     {
-        if (!in_array($status, ['published', 'rejected'], true)) {
-            throw new \InvalidArgumentException('Unsupported moderation status.');
-        }
+        $this->assertAllowedStatusTransition('pending', $status);
 
         $this->db->beginTransaction();
         try {
@@ -326,6 +343,12 @@ class TorrentModel
 
     public function create(array $data): int
     {
+        $statusStatement = $this->db->prepare('SELECT name FROM statuses WHERE id = :status_id');
+        $statusStatement->execute([':status_id' => $data['status_id']]);
+        if ($statusStatement->fetchColumn() !== 'pending') {
+            throw new \InvalidArgumentException('New torrents must start with pending status.');
+        }
+
         $statement = $this->db->prepare(
             "INSERT INTO torrents
                 (user_id, category_id, status_id, title, description,
@@ -363,6 +386,10 @@ class TorrentModel
             $newStatus = $newStatusStatement->fetchColumn();
             if ($newStatus === false) {
                 throw new \InvalidArgumentException('Unsupported torrent status.');
+            }
+            if ($oldStatus !== $newStatus) {
+                $this->assertAllowedStatusTransition($oldStatus, $newStatus);
+                throw new \InvalidArgumentException('Status changes must use the moderation workflow.');
             }
 
             $statement = $this->db->prepare(
@@ -418,6 +445,13 @@ class TorrentModel
             ':actor_user_id' => $actorUserId,
             ':actor_username' => $actorUsername,
         ]);
+    }
+
+    private function assertAllowedStatusTransition(string $oldStatus, string $newStatus): void
+    {
+        if (!in_array($newStatus, self::ALLOWED_STATUS_TRANSITIONS[$oldStatus] ?? [], true)) {
+            throw new \InvalidArgumentException('Unsupported torrent status transition.');
+        }
     }
 
     public function delete(int $id): bool

@@ -1,3 +1,10 @@
+<?php
+$statusLabels = [
+    'pending' => 'En attente',
+    'published' => 'Publié',
+    'rejected' => 'Rejeté',
+];
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -108,6 +115,30 @@
             </dl>
         </aside>
     </div>
+
+    <section class="torrent-detail-section torrent-status-history">
+        <h2>Historique des statuts</h2>
+        <?php if ($statusHistory): ?>
+            <ol class="torrent-status-history-list">
+                <?php foreach ($statusHistory as $event): ?>
+                    <li class="torrent-status-history-event">
+                        <p>
+                            <span><?= htmlspecialchars($statusLabels[$event['old_status']] ?? $event['old_status'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span aria-hidden="true">&rarr;</span>
+                            <strong><?= htmlspecialchars($statusLabels[$event['new_status']] ?? $event['new_status'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        </p>
+                        <div>
+                            Par <strong><?= htmlspecialchars($event['actor_username'], ENT_QUOTES, 'UTF-8') ?></strong>
+                            <span aria-hidden="true">·</span>
+                            <time><?= htmlspecialchars($event['changed_at'], ENT_QUOTES, 'UTF-8') ?></time>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        <?php else: ?>
+            <p class="torrent-detail-muted">Aucun changement de statut enregistré.</p>
+        <?php endif; ?>
+    </section>
 </main>
 </body>
 </html>

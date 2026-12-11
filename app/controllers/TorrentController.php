@@ -210,6 +210,7 @@ class TorrentController
 
         Flight::render('torrents/show', [
             'torrent' => $torrent,
+            'statusHistory' => $this->model->getStatusHistory((int) $id),
             'message' => $_GET['message'] ?? null,
             'user' => $user,
             'csrf' => AuthModel::csrfToken(),
