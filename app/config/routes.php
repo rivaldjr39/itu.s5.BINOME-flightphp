@@ -24,6 +24,10 @@ $torrentController = new TorrentController(Flight::db());
 $router->group('', function(Router $router) use ($authController, $torrentController) {
 	$router->get('/login', [$authController, 'showLogin']);
 	$router->post('/login', [$authController, 'login']);
+	$router->get('/forgot-password', [$authController, 'showForgotPassword']);
+	$router->post('/forgot-password', [$authController, 'requestPasswordReset']);
+	$router->get('/reset-password', [$authController, 'showResetPassword']);
+	$router->post('/reset-password', [$authController, 'resetPassword']);
 	$router->get('/register', [$authController, 'showRegister']);
 	$router->post('/register', [$authController, 'register']);
 	$router->post('/logout', [$authController, 'logout']);

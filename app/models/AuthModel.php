@@ -75,6 +75,140 @@ class AuthModel
         return $_SESSION['user'];
     }
 
+    public function createPasswordResetToken(string $email): ?string
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $emailHash = hash('sha256', $normalizedEmail);
+        $this->db->beginTransaction();
+
+        $this->db->exec("DELETE FROM password_reset_requests
+                         WHERE requested_at < datetime('now', '-1 day')");
+
+        $statement = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM password_reset_requests
+             WHERE email_hash = :email_hash
+               AND requested_at >= datetime('now', '-15 minutes')"
+        );
+        $statement->execute([':email_hash' => $emailHash]);
+        if ((int) $statement->fetchColumn() >= 3) {
+            $this->db->commit();
+            return null;
+        }
+
+        $statement = $this->db->prepare(
+            'INSERT INTO password_reset_requests (email_hash) VALUES (:email_hash)'
+        );
+        $statement->execute([':email_hash' => $emailHash]);
+
+        $statement = $this->db->prepare(
+            'SELECT id FROM users WHERE email = :email LIMIT 1'
+        );
+        $statement->execute([':email' => $normalizedEmail]);
+        $userId = $statement->fetchColumn();
+
+        if ($userId === false) {
+            $this->db->commit();
+            return null;
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $statement = $this->db->prepare(
+            'UPDATE password_reset_tokens
+             SET used_at = CURRENT_TIMESTAMP
+             WHERE user_id = :user_id AND used_at IS NULL'
+        );
+        $statement->execute([':user_id' => $userId]);
+
+        $statement = $this->db->prepare(
+            "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+             VALUES (:user_id, :token_hash, datetime('now', '+1 hour'))"
+        );
+        $statement->execute([
+            ':user_id' => $userId,
+            ':token_hash' => hash('sha256', $token),
+        ]);
+        $this->db->commit();
+
+        return $token;
+    }
+
+    public function isPasswordResetTokenValid(string $token): bool
+    {
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            return false;
+        }
+
+        $statement = $this->db->prepare(
+            "SELECT 1
+             FROM password_reset_tokens
+             WHERE token_hash = :token_hash
+               AND used_at IS NULL
+               AND expires_at > CURRENT_TIMESTAMP
+             LIMIT 1"
+        );
+        $statement->execute([':token_hash' => hash('sha256', $token)]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
+    public function resetPassword(string $token, string $password): bool
+    {
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            return false;
+        }
+
+        $this->db->beginTransaction();
+        $statement = $this->db->prepare(
+            "SELECT id, user_id
+             FROM password_reset_tokens
+             WHERE token_hash = :token_hash
+               AND used_at IS NULL
+               AND expires_at > CURRENT_TIMESTAMP
+             LIMIT 1"
+        );
+        $statement->execute([':token_hash' => hash('sha256', $token)]);
+        $resetToken = $statement->fetch(PDO::FETCH_ASSOC);
+
+        if (!$resetToken) {
+            $this->db->commit();
+            return false;
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE password_reset_tokens
+             SET used_at = CURRENT_TIMESTAMP
+             WHERE id = :id
+               AND used_at IS NULL
+               AND expires_at > CURRENT_TIMESTAMP"
+        );
+        $statement->execute([':id' => $resetToken['id']]);
+        if ($statement->rowCount() !== 1) {
+            $this->db->rollBack();
+            return false;
+        }
+
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET password_hash = :password_hash, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :user_id'
+        );
+        $statement->execute([
+            ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            ':user_id' => $resetToken['user_id'],
+        ]);
+
+        $statement = $this->db->prepare(
+            'UPDATE password_reset_tokens
+             SET used_at = CURRENT_TIMESTAMP
+             WHERE user_id = :user_id AND used_at IS NULL'
+        );
+        $statement->execute([':user_id' => $resetToken['user_id']]);
+        $this->db->commit();
+
+        return true;
+    }
+
     public function logout(): void
     {
         self::startSession();
