@@ -77,6 +77,52 @@ class TorrentController
         ]);
     }
 
+    public function restore($id): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrf();
+
+        $id = (int) $id;
+        $torrent = $this->model->findDeleted($id);
+        if ($torrent === null) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        $actor = AuthModel::user();
+        $this->db->beginTransaction();
+        try {
+            $restored = $this->model->restore($id);
+            if ($restored) {
+                $this->auditLog->record(
+                    'torrent_restored',
+                    (int) $actor['id'],
+                    $actor['username'],
+                    'torrent',
+                    $id,
+                    $torrent['username'],
+                    $torrent['title']
+                );
+            }
+
+            if ($restored) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        if (!$restored) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        Flight::redirect('/admin/torrents/deleted?message=' . urlencode('Torrent restauré.'));
+    }
+
     public function permanentlyDelete($id): void
     {
         $this->requireAdmin();

@@ -145,6 +145,19 @@ class TorrentModel
         return $torrent ?: null;
     }
 
+    public function restore(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'UPDATE torrents
+             SET deleted_at = NULL,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NOT NULL'
+        );
+        $statement->execute([$id]);
+
+        return $statement->rowCount() === 1;
+    }
+
     public function permanentlyDelete(int $id): bool
     {
         $statement = $this->db->prepare(

@@ -42,6 +42,10 @@
                                 <td><?= htmlspecialchars($torrent['username'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><?= htmlspecialchars($torrent['deleted_at'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td>
+                                    <form class="inline-form" method="post" action="/admin/torrents/<?= (int) $torrent['id'] ?>/restore">
+                                        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+                                        <button type="submit">Restaurer</button>
+                                    </form>
                                     <form class="inline-form" method="post" action="/admin/torrents/<?= (int) $torrent['id'] ?>/permanently-delete" data-confirm="Supprimer définitivement ce torrent et ses fichiers ? Cette action est irréversible.">
                                         <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                         <button type="submit">Supprimer définitivement</button>
