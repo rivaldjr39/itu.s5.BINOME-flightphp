@@ -34,6 +34,7 @@ class AuthController
         if (!AuthModel::validCsrfToken($_POST['_csrf'] ?? null)) {
             $errors['general'] = 'Votre formulaire a expiré. Veuillez réessayer.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+            $this->authModel->recordFailedLogin();
             $errors['general'] = 'Adresse e-mail ou mot de passe incorrect.';
         } elseif ($this->authModel->login($email, $password) === null) {
             $errors['general'] = 'Adresse e-mail ou mot de passe incorrect.';

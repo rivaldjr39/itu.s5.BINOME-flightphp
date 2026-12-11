@@ -81,4 +81,16 @@ L’e-mail est simulé dans un fichier de log car aucun service SMTP n’est con
 
 Pour une base existante, lancez `php runway init:torrent-db` afin de créer les tables nécessaires.
 
+## Journal d’audit
+
+Les connexions échouées et les suppressions logiques de torrents sont enregistrées dans `audit_logs`; l’écran `/admin/journal` est réservé aux administrateurs et propose pagination et filtres par action, nom d’utilisateur et dates. Le journal conserve les noms d’utilisateur nécessaires à l’audit, mais jamais les mots de passe, les jetons ou les adresses e-mail saisies lors des échecs de connexion. Pour créer la table dans une base existante, relancez `php runway init:torrent-db`.
+
+| Action journalisée | Justification |
+| --- | --- |
+| Échec de connexion | Repérer les échecs d’authentification répétés sans conserver les identifiants saisis. |
+| Suppression logique d’un torrent | Identifier l’administrateur ou le membre et le torrent concernés par le retrait du catalogue. |
+| Suppression définitive d’un torrent | Tracer la purge irréversible d’un torrent déjà placé dans la corbeille et de ses fichiers. |
+
+Les administrateurs peuvent purger les torrents déjà supprimés depuis `/admin/torrents/deleted`; cette action retire également les fichiers associés. L’application ne proposant pas de changement de rôle, cette action n’est pas disponible et ne génère pas d’événement d’audit.
+
 Le dépôt ne gère pas de commandes ni de lignes de commande.

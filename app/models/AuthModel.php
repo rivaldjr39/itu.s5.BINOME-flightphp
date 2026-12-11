@@ -7,10 +7,12 @@ use PDO;
 class AuthModel
 {
     private $db;
+    private $auditLog;
 
     public function __construct($db)
     {
         $this->db = $db;
+        $this->auditLog = new AuditLogModel($db);
     }
 
     public static function startSession(): void
@@ -58,6 +60,15 @@ class AuthModel
         $user = $statement->fetch(PDO::FETCH_ASSOC);
 
         if (!$user || $user['status'] !== 'active' || !password_verify($password, $user['password_hash'])) {
+            $this->auditLog->record(
+                'login_failed',
+                null,
+                null,
+                'user',
+                $user ? (int) $user['id'] : null,
+                $user ? $user['username'] : null,
+                $user ? null : 'Compte non identifié'
+            );
             return null;
         }
 
@@ -73,6 +84,19 @@ class AuthModel
         ];
 
         return $_SESSION['user'];
+    }
+
+    public function recordFailedLogin(): void
+    {
+        $this->auditLog->record(
+            'login_failed',
+            null,
+            null,
+            'user',
+            null,
+            null,
+            'Compte non identifié'
+        );
     }
 
     public function createPasswordResetToken(string $email): ?string

@@ -111,6 +111,16 @@
                 <span>Modérer les torrents</span>
                 <strong><?= number_format($dashboard['pending_torrents'], 0, ',', ' ') ?></strong>
             </a>
+            <a href="/admin/torrents/deleted">
+                <img src="/assets/icons/trash3.svg" alt="" aria-hidden="true">
+                <span>Gérer les torrents supprimés</span>
+                <span aria-hidden="true">→</span>
+            </a>
+            <a href="/admin/journal">
+                <img src="/assets/icons/journal-text.svg" alt="" aria-hidden="true">
+                <span>Consulter le journal d’audit</span>
+                <span aria-hidden="true">→</span>
+            </a>
             <a href="/torrents/create">
                 <img src="/assets/icons/cloud-arrow-up.svg" alt="" aria-hidden="true">
                 <span>Ajouter un torrent</span>
