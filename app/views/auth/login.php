@@ -50,6 +50,8 @@
                 </button>
             </form>
 
+            <a class="auth-text-link" href="/forgot-password">Mot de passe oublié ?</a>
+
             <a class="auth-switch-button" href="/register">
                 <img src="/assets/icons/plus.svg" alt="" aria-hidden="true">
                 Créer un compte
