@@ -168,7 +168,7 @@ class TorrentModel
         return $statement->fetchColumn() !== false;
     }
 
-    public function setPendingStatus(int $id, string $status): bool
+    public function setPendingStatus(int $id, string $status, int $actorUserId, string $actorUsername): bool
     {
         if (!in_array($status, ['published', 'rejected'], true)) {
             throw new \InvalidArgumentException('Unsupported moderation status.');
@@ -177,11 +177,12 @@ class TorrentModel
         $this->db->beginTransaction();
         try {
             $pending = $this->db->prepare(
-                "SELECT user_id, file_size
-                 FROM torrents
-                 WHERE id = ?
-                   AND deleted_at IS NULL
-                   AND status_id = (SELECT id FROM statuses WHERE name = 'pending')"
+                "SELECT t.user_id, t.file_size, s.name AS status_name
+                 FROM torrents t
+                 JOIN statuses s ON s.id = t.status_id
+                 WHERE t.id = ?
+                   AND t.deleted_at IS NULL
+                   AND s.name = 'pending'"
             );
             $pending->execute([$id]);
             $torrent = $pending->fetch(\PDO::FETCH_ASSOC);
@@ -203,6 +204,8 @@ class TorrentModel
                 $this->db->commit();
                 return false;
             }
+
+            $this->recordStatusChange($id, $torrent['status_name'], $status, $actorUserId, $actorUsername);
 
             if ($status === 'published') {
                 $credit = $this->db->prepare(
@@ -336,28 +339,85 @@ class TorrentModel
         return (int) $this->db->lastInsertId();
     }
 
-    public function update(int $id, array $data): bool
+    public function update(int $id, array $data, int $actorUserId, string $actorUsername): bool
     {
         $data['id'] = $id;
-        $statement = $this->db->prepare(
-            "UPDATE torrents
-             SET user_id = :user_id,
-                 category_id = :category_id,
-                 status_id = :status_id,
-                 title = :title,
-                 description = :description,
-                 file_name = :file_name,
-                 file_size = :file_size,
-                 image_path = :image_path,
-                 torrent_file_path = :torrent_file_path,
-                 seeders = :seeders,
-                 leechers = :leechers,
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id
-               AND deleted_at IS NULL"
-        );
+        $this->db->beginTransaction();
+        try {
+            $currentStatus = $this->db->prepare(
+                'SELECT s.name
+                 FROM torrents t
+                 JOIN statuses s ON s.id = t.status_id
+                 WHERE t.id = :id AND t.deleted_at IS NULL'
+            );
+            $currentStatus->execute([':id' => $id]);
+            $oldStatus = $currentStatus->fetchColumn();
 
-        return $statement->execute($data);
+            if ($oldStatus === false) {
+                $this->db->commit();
+                return false;
+            }
+
+            $newStatusStatement = $this->db->prepare('SELECT name FROM statuses WHERE id = :status_id');
+            $newStatusStatement->execute([':status_id' => $data['status_id']]);
+            $newStatus = $newStatusStatement->fetchColumn();
+            if ($newStatus === false) {
+                throw new \InvalidArgumentException('Unsupported torrent status.');
+            }
+
+            $statement = $this->db->prepare(
+                "UPDATE torrents
+                 SET user_id = :user_id,
+                     category_id = :category_id,
+                     status_id = :status_id,
+                     title = :title,
+                     description = :description,
+                     file_name = :file_name,
+                     file_size = :file_size,
+                     image_path = :image_path,
+                     torrent_file_path = :torrent_file_path,
+                     seeders = :seeders,
+                     leechers = :leechers,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id
+                   AND deleted_at IS NULL"
+            );
+            $statement->execute($data);
+
+            if ($statement->rowCount() === 1 && $oldStatus !== $newStatus) {
+                $this->recordStatusChange($id, $oldStatus, $newStatus, $actorUserId, $actorUsername);
+            }
+
+            $this->db->commit();
+            return $statement->rowCount() === 1;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function recordStatusChange(
+        int $torrentId,
+        string $oldStatus,
+        string $newStatus,
+        int $actorUserId,
+        string $actorUsername
+    ): void {
+        $statement = $this->db->prepare(
+            'INSERT INTO torrent_status_history
+                (torrent_id, old_status, new_status, actor_user_id, actor_username)
+             VALUES
+                (:torrent_id, :old_status, :new_status, :actor_user_id, :actor_username)'
+        );
+        $statement->execute([
+            ':torrent_id' => $torrentId,
+            ':old_status' => $oldStatus,
+            ':new_status' => $newStatus,
+            ':actor_user_id' => $actorUserId,
+            ':actor_username' => $actorUsername,
+        ]);
     }
 
     public function delete(int $id): bool
