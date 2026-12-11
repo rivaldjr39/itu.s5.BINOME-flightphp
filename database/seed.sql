@@ -1,5 +1,6 @@
 -- Données de démonstration pour l'application torrent.
 -- Les mots de passe sont stockés sous forme de hash.
+-- Les torrents de démonstration restent actifs (deleted_at est NULL par défaut).
 
 PRAGMA foreign_keys = ON;
 

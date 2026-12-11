@@ -75,6 +75,7 @@ class ProfileModel
              JOIN categories c ON c.id = t.category_id
              JOIN statuses s ON s.id = t.status_id
              WHERE t.user_id = ?
+               AND t.deleted_at IS NULL
              ORDER BY t.created_at DESC"
         );
         $statement->execute([$userId]);
@@ -89,6 +90,7 @@ class ProfileModel
              FROM torrent_downloads d
              JOIN torrents t ON t.id = d.torrent_id
              WHERE d.user_id = ?
+               AND t.deleted_at IS NULL
              ORDER BY d.downloaded_at DESC"
         );
         $statement->execute([$userId]);

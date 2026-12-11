@@ -77,6 +77,95 @@ class AuthController
         ]);
     }
 
+    public function showForgotPassword(): void
+    {
+        Flight::render('auth/forgot-password', [
+            'email' => '',
+            'csrf' => AuthModel::csrfToken(),
+            'cspNonce' => Flight::get('csp_nonce'),
+            'message' => '',
+            'error' => '',
+        ]);
+    }
+
+    public function requestPasswordReset(): void
+    {
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $message = '';
+        $error = '';
+
+        if (!AuthModel::validCsrfToken($_POST['_csrf'] ?? null)) {
+            $error = 'Votre formulaire a expiré. Veuillez réessayer.';
+        } else {
+            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $token = $this->authModel->createPasswordResetToken($email);
+                if ($token !== null) {
+                    $this->writePasswordResetLog($token);
+                }
+            }
+
+            $email = '';
+            $message = 'Si cette adresse correspond à un compte, un lien de réinitialisation va être envoyé.';
+        }
+
+        Flight::render('auth/forgot-password', [
+            'email' => $email,
+            'csrf' => AuthModel::csrfToken(),
+            'cspNonce' => Flight::get('csp_nonce'),
+            'message' => $message,
+            'error' => $error,
+        ]);
+    }
+
+    public function showResetPassword(): void
+    {
+        $token = trim((string) ($_GET['token'] ?? ''));
+        $valid = $this->authModel->isPasswordResetTokenValid($token);
+
+        Flight::render('auth/reset-password', [
+            'token' => $token,
+            'valid' => $valid,
+            'error' => $valid ? '' : 'Ce lien est invalide ou a expiré. Demandez un nouveau lien.',
+            'csrf' => AuthModel::csrfToken(),
+            'cspNonce' => Flight::get('csp_nonce'),
+        ]);
+    }
+
+    public function resetPassword(): void
+    {
+        $token = trim((string) ($_POST['token'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+        $confirmation = (string) ($_POST['password_confirmation'] ?? '');
+        $errors = [];
+
+        if (!AuthModel::validCsrfToken($_POST['_csrf'] ?? null)) {
+            $errors[] = 'Votre formulaire a expiré. Veuillez réessayer.';
+        } elseif (!$this->authModel->isPasswordResetTokenValid($token)) {
+            $errors[] = 'Ce lien est invalide ou a expiré. Demandez un nouveau lien.';
+        } elseif (strlen($password) < 8) {
+            $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($password !== $confirmation) {
+            $errors[] = 'Les mots de passe ne correspondent pas.';
+        }
+
+        if (!$errors && !$this->authModel->resetPassword($token, $password)) {
+            $errors[] = 'Ce lien est invalide ou a expiré. Demandez un nouveau lien.';
+        }
+
+        if ($errors) {
+            Flight::render('auth/reset-password', [
+                'token' => $token,
+                'valid' => $this->authModel->isPasswordResetTokenValid($token),
+                'error' => implode(' ', $errors),
+                'csrf' => AuthModel::csrfToken(),
+                'cspNonce' => Flight::get('csp_nonce'),
+            ]);
+            return;
+        }
+
+        Flight::redirect('/login?message=' . urlencode('Mot de passe modifié. Vous pouvez maintenant vous connecter.'));
+    }
+
     public function register(): void
     {
         $values = [
@@ -216,4 +305,20 @@ class AuthController
         Flight::redirect('/login?message=' . urlencode('Vous êtes déconnecté.'));
     }
 
+    private function writePasswordResetLog(string $token): void
+    {
+        $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage';
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Unable to create the password reset log directory.');
+        }
+
+        $entry = sprintf(
+            "[%s] /reset-password?token=%s\n",
+            gmdate('Y-m-d H:i:s'),
+            rawurlencode($token)
+        );
+        if (file_put_contents($directory . DIRECTORY_SEPARATOR . 'password-reset.log', $entry, FILE_APPEND | LOCK_EX) === false) {
+            throw new \RuntimeException('Unable to write the password reset log.');
+        }
+    }
 }

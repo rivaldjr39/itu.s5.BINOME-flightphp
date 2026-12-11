@@ -1,4 +1,5 @@
 /database/*.sqlite
 /database/*.sqlite-shm
 /database/*.sqlite-wal
+/storage/password-reset.log
 /vendor

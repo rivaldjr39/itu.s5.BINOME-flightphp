@@ -2322,6 +2322,11 @@ a.dashboard-stat-card:hover {
     background: #a4f0d8;
 }
 
+.auth-submit-link {
+    justify-content: center;
+    text-decoration: none;
+}
+
 .auth-submit img {
     width: 17px;
     height: 17px;
@@ -2401,6 +2406,17 @@ a.dashboard-stat-card:hover {
     width: 16px;
     height: 16px;
     filter: brightness(0) invert(.9);
+}
+
+.auth-text-link {
+    display: inline-block;
+    margin-top: 16px;
+    color: var(--accent);
+    font-size: 13px;
+}
+
+.auth-text-link:hover {
+    color: var(--accent-strong);
 }
 
 .auth-notice,

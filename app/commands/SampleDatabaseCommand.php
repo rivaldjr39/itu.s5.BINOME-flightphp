@@ -55,6 +55,7 @@ class SampleDatabaseCommand extends AbstractBaseCommand
             'torrents' => [
                 'image_path' => 'TEXT',
                 'torrent_file_path' => 'TEXT',
+                'deleted_at' => 'TEXT',
             ],
             'users' => [
                 'email_verified_at' => 'TEXT',

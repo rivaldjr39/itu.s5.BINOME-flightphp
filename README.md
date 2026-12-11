@@ -36,6 +36,7 @@ php runway init:torrent-db
 ```
 
 La base est créée dans `database/torrent.sqlite`.
+La commande ajoute également les colonnes manquantes aux bases existantes.
 
 Dans `app/config/config.php`, configurez également `app_url` avec l’URL publique
 de l’application et `mail_from` avec une adresse d’expédition valide. La
@@ -78,3 +79,21 @@ composer start
 Puis ouvrez <http://localhost:8000>.
 
 Sous Windows avec XAMPP, vous pouvez également lancer `run.bat`. Il démarre le serveur PHP et ouvre le navigateur. Si PHP n’est pas installé dans `C:\xampp\php\php.exe`, modifiez la variable `PHP_EXE` en haut du fichier `run.bat`.
+
+## Catalogue et gestion des torrents
+
+Le catalogue permet de rechercher par titre, description ou nom de fichier, de filtrer par catégorie et de trier côté serveur par date d’ajout, titre, taille, seeders ou leechers, en ordre croissant ou décroissant.
+
+La suppression d’un torrent est logique : son horodatage `deleted_at` est renseigné. Le torrent disparaît du catalogue, des profils et des statistiques, mais sa ligne et ses fichiers restent conservés dans la base et dans `public/uploads`. Pour mettre à jour une base existante, relancez `php runway init:torrent-db`.
+
+## Mot de passe oublié
+
+Depuis la page de connexion, le formulaire « Mot de passe oublié ? » envoie un lien de réinitialisation simulé dans `storage/password-reset.log`, hors du répertoire public. Ouvrez ce fichier et utilisez le chemin `/reset-password?token=...` dans votre navigateur. Le fichier contient un lien actif : ne le partagez pas et supprimez-le après les essais. L’envoi réel d’e-mails n’est pas configuré.
+
+Les jetons aléatoires sont valides pendant une heure, un compromis entre le temps nécessaire pour ouvrir le lien et la réduction de la durée d’exposition d’un jeton intercepté. Seul leur hash SHA-256 est stocké dans SQLite afin qu’une fuite de la base ne révèle pas directement les jetons actifs. Une fois utilisé, ou lorsqu’un nouveau lien est émis pour le même compte, un jeton ne peut plus servir. Les demandes sont limitées à trois par adresse e-mail sur quinze minutes, y compris les adresses inconnues; l’adresse n’est pas conservée en clair dans le registre de limitation. Le formulaire affiche la même confirmation que le compte existe ou non.
+
+L’e-mail est simulé dans un fichier de log car aucun service SMTP n’est configuré; cette méthode facilite les essais locaux sans introduire de service externe.
+
+Pour une base existante, lancez `php runway init:torrent-db` afin de créer les tables nécessaires.
+
+Le dépôt ne gère pas de commandes ni de lignes de commande.

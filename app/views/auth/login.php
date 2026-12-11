@@ -55,6 +55,7 @@
                     Connexion
                 </button>
             </form>
+            <a class="auth-text-link" href="/forgot-password">Mot de passe oublié ?</a>
 
             <section class="auth-verification" aria-labelledby="verification-heading">
                 <h3 id="verification-heading">Vous n’avez pas reçu le lien ?</h3>

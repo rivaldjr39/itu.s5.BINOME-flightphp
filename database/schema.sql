@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS torrents (
     leechers INTEGER NOT NULL DEFAULT 0 CHECK (leechers >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
     FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE RESTRICT
@@ -78,6 +79,22 @@ CREATE TABLE IF NOT EXISTS sessions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    used_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_torrents_category
     ON torrents(category_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_torrents_status
@@ -90,6 +107,10 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user
     ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiration
     ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user
+    ON password_reset_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email_time
+    ON password_reset_requests(email_hash, requested_at);
 
 INSERT OR IGNORE INTO categories (name, slug) VALUES
     ('Films', 'films'),
