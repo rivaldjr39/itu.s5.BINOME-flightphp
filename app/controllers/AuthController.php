@@ -200,13 +200,15 @@ class AuthController
             try {
                 $this->db->beginTransaction();
                 $account = $this->authModel->register($values['username'], $password, $values['email']);
-                $emailSent = $this->emailMailer->send($account['email'], $account['verification_token']);
-                if (!$emailSent && !$this->emailMailer->previewLinkEnabled()) {
+                $previewLinkEnabled = $this->emailMailer->previewLinkEnabled();
+                $emailSent = $previewLinkEnabled
+                    || $this->emailMailer->send($account['email'], $account['verification_token']);
+                if (!$emailSent) {
                     $this->db->rollBack();
                     $errors['general'] = 'Le courriel de vérification n’a pas pu être envoyé. Aucun compte n’a été créé.';
                 } else {
                     $this->db->commit();
-                    if ($this->emailMailer->previewLinkEnabled()) {
+                    if ($previewLinkEnabled) {
                         $this->storePreviewLink($account['verification_token']);
                     }
                 }
@@ -265,13 +267,16 @@ class AuthController
             try {
                 $this->db->beginTransaction();
                 $token = $this->authModel->renewVerificationToken($email);
-                $emailSent = $token !== null && $this->emailMailer->send($email, $token);
-                if ($token !== null && !$emailSent && !$this->emailMailer->previewLinkEnabled()) {
+                $previewLinkEnabled = $this->emailMailer->previewLinkEnabled();
+                $emailSent = $token !== null && (
+                    $previewLinkEnabled || $this->emailMailer->send($email, $token)
+                );
+                if ($token !== null && !$emailSent) {
                     $this->db->rollBack();
                     error_log('Unable to send an email verification link.');
                 } else {
                     $this->db->commit();
-                    if ($token !== null && $this->emailMailer->previewLinkEnabled()) {
+                    if ($token !== null && $previewLinkEnabled) {
                         $this->storePreviewLink($token);
                     }
                 }

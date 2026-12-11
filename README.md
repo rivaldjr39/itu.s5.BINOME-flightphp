@@ -45,8 +45,9 @@ configuré pour envoyer des e-mails.
 
 En développement local, `email_verification_preview_link` peut être activé
 pour afficher directement sur la page de connexion le lien de vérification
-après inscription ou renvoi. Cette option est limitée aux URL `localhost`,
-`127.0.0.1` et `::1` et doit rester désactivée en production.
+après inscription ou renvoi, sans tenter d’envoyer un e-mail. Cette option est
+limitée aux URL `localhost`, `127.0.0.1` et `::1` et doit rester désactivée en
+production.
 
 ## Comptes de démonstration
 

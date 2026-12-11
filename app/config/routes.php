@@ -18,7 +18,6 @@ use flight\net\Router;
  */
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
-$authController = new AuthController(Flight::db());
 $auditLogController = new AuditLogController(Flight::db());
 $emailMailer = new EmailVerificationMailer(
 	(string) ($config['app_url'] ?? ''),
