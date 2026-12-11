@@ -55,6 +55,7 @@ class SampleDatabaseCommand extends AbstractBaseCommand
             'torrents' => [
                 'image_path' => 'TEXT',
                 'torrent_file_path' => 'TEXT',
+                'deleted_at' => 'TEXT',
             ],
             'users' => [
                 'uploaded_bytes' => 'INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0)',

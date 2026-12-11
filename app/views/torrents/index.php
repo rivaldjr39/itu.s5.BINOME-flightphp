@@ -34,6 +34,23 @@
                 <?php } ?>
             </select>
         </label>
+        <label>
+            Trier par
+            <select name="sort">
+                <option value="created_at" <?= $filters['sort'] === 'created_at' ? 'selected' : '' ?>>Date d’ajout</option>
+                <option value="title" <?= $filters['sort'] === 'title' ? 'selected' : '' ?>>Titre</option>
+                <option value="file_size" <?= $filters['sort'] === 'file_size' ? 'selected' : '' ?>>Taille</option>
+                <option value="seeders" <?= $filters['sort'] === 'seeders' ? 'selected' : '' ?>>Seeders</option>
+                <option value="leechers" <?= $filters['sort'] === 'leechers' ? 'selected' : '' ?>>Leechers</option>
+            </select>
+        </label>
+        <label>
+            Ordre
+            <select name="direction">
+                <option value="desc" <?= $filters['direction'] === 'desc' ? 'selected' : '' ?>>Décroissant</option>
+                <option value="asc" <?= $filters['direction'] === 'asc' ? 'selected' : '' ?>>Croissant</option>
+            </select>
+        </label>
         <button type="submit">Rechercher</button>
     </form>
 
@@ -89,7 +106,13 @@
         <?php if ($result['pages'] > 1) { ?>
             <nav aria-label="Pagination">
                 <?php for ($page = 1; $page <= $result['pages']; $page++) { ?>
-                    <a href="?search=<?= urlencode($filters['search']) ?>&category_id=<?= (int) $filters['category_id'] ?>&page=<?= $page ?>">
+                    <a href="?<?= htmlspecialchars(http_build_query([
+                        'search' => $filters['search'],
+                        'category_id' => $filters['category_id'],
+                        'sort' => $filters['sort'],
+                        'direction' => $filters['direction'],
+                        'page' => $page,
+                    ]), ENT_QUOTES, 'UTF-8') ?>">
                         <?= $page ?>
                     </a>
                 <?php } ?>

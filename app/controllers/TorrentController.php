@@ -25,10 +25,15 @@ class TorrentController
             'search' => trim((string) ($_GET['search'] ?? '')),
             'category_id' => (int) ($_GET['category_id'] ?? 0),
             'page' => (int) ($_GET['page'] ?? 1),
+            'sort' => $_GET['sort'] ?? 'created_at',
+            'direction' => $_GET['direction'] ?? 'desc',
         ];
+        $result = $this->model->getAll($filters);
+        $filters['sort'] = $result['sort'];
+        $filters['direction'] = $result['direction'];
 
         Flight::render('torrents/index', [
-            'result' => $this->model->getAll($filters),
+            'result' => $result,
             'categories' => $this->model->getCategories(),
             'NbTorrents' => $this->model->getnbTorrents(),
             'filters' => $filters,
@@ -266,11 +271,9 @@ class TorrentController
         $this->requireOwnerOrAdmin($torrent);
         $this->requireCsrf();
 
-        $this->model->delete($id);
-        $this->removeUploads([
-            'image_path' => $torrent['image_path'] ?? null,
-            'torrent_file_path' => $torrent['torrent_file_path'] ?? null,
-        ]);
+        if (!$this->model->delete((int) $id)) {
+            Flight::halt(404, 'Torrent introuvable.');
+        }
         Flight::redirect('/?message=' . urlencode('Torrent supprimé avec succès.'));
     }
 

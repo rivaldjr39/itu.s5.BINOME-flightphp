@@ -36,6 +36,7 @@ php runway init:torrent-db
 ```
 
 La base est créée dans `database/torrent.sqlite`.
+La commande ajoute également les colonnes manquantes aux bases existantes.
 
 ## Comptes de démonstration
 
@@ -63,3 +64,11 @@ composer start
 Puis ouvrez <http://localhost:8000>.
 
 Sous Windows avec XAMPP, vous pouvez également lancer `run.bat`. Il démarre le serveur PHP et ouvre le navigateur. Si PHP n’est pas installé dans `C:\xampp\php\php.exe`, modifiez la variable `PHP_EXE` en haut du fichier `run.bat`.
+
+## Catalogue et gestion des torrents
+
+Le catalogue permet de rechercher par titre, description ou nom de fichier, de filtrer par catégorie et de trier côté serveur par date d’ajout, titre, taille, seeders ou leechers, en ordre croissant ou décroissant.
+
+La suppression d’un torrent est logique : son horodatage `deleted_at` est renseigné. Le torrent disparaît du catalogue, des profils et des statistiques, mais sa ligne et ses fichiers restent conservés dans la base et dans `public/uploads`. Pour mettre à jour une base existante, relancez `php runway init:torrent-db`.
+
+Le dépôt ne gère pas de commandes ni de lignes de commande.
