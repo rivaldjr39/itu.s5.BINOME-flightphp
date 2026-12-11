@@ -8,6 +8,7 @@ use app\controllers\TorrentController;
 use app\middlewares\AuthenticatedMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\models\AuthModel;
+use app\utils\EmailVerificationMailer;
 use flight\Engine;
 use flight\net\Router;
 
@@ -19,8 +20,17 @@ use flight\net\Router;
 // This wraps all routes in the group with the SecurityHeadersMiddleware
 $authController = new AuthController(Flight::db());
 $auditLogController = new AuditLogController(Flight::db());
+$emailMailer = new EmailVerificationMailer(
+	(string) ($config['app_url'] ?? ''),
+	(string) ($config['mail_from'] ?? ''),
+	(bool) ($config['email_verification_preview_link'] ?? false)
+);
+$authController = new AuthController(
+	Flight::db(),
+	$emailMailer
+);
 $adminDashboardController = new AdminDashboardController(Flight::db());
-$profileController = new ProfileController(Flight::db());
+$profileController = new ProfileController(Flight::db(), $emailMailer);
 $torrentController = new TorrentController(Flight::db());
 
 $router->group('', function(Router $router) use ($authController, $torrentController) {
@@ -32,6 +42,8 @@ $router->group('', function(Router $router) use ($authController, $torrentContro
 	$router->post('/reset-password', [$authController, 'resetPassword']);
 	$router->get('/register', [$authController, 'showRegister']);
 	$router->post('/register', [$authController, 'register']);
+	$router->get('/verify-email', [$authController, 'verifyEmail']);
+	$router->post('/resend-verification', [$authController, 'resendVerification']);
 	$router->post('/logout', [$authController, 'logout']);
 }, [ SecurityHeadersMiddleware::class ]);
 

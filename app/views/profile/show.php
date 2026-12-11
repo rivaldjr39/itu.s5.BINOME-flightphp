@@ -71,6 +71,13 @@
                 <label for="profile-email">Adresse e-mail</label>
                 <input id="profile-email" type="email" name="email" autocomplete="email" required value="<?= htmlspecialchars($profileValues['email'], ENT_QUOTES, 'UTF-8') ?>">
             </div>
+            <?php if (!empty($profile['pending_email'])): ?>
+                <p class="profile-success" role="status">
+                    Confirmation en attente pour
+                    <strong><?= htmlspecialchars($profile['pending_email'], ENT_QUOTES, 'UTF-8') ?></strong>.
+                    Votre adresse actuelle reste active jusqu’à confirmation.
+                </p>
+            <?php endif; ?>
             <button class="profile-save" type="submit">Enregistrer les modifications</button>
         </form>
     </section>
