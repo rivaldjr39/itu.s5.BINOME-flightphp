@@ -25,10 +25,12 @@ class AdminDashboardModel
                 (SELECT COUNT(*) FROM users WHERE status = 'active') AS active_users,
                 (SELECT COUNT(*) FROM torrents t
                  JOIN statuses s ON s.id = t.status_id
-                 WHERE s.name = 'published') AS published_torrents,
+                 WHERE s.name = 'published'
+                   AND t.deleted_at IS NULL) AS published_torrents,
                 (SELECT COUNT(*) FROM torrents t
                  JOIN statuses s ON s.id = t.status_id
-                 WHERE s.name = 'pending') AS pending_torrents"
+                 WHERE s.name = 'pending'
+                   AND t.deleted_at IS NULL) AS pending_torrents"
         )->fetch(\PDO::FETCH_ASSOC);
 
         $periodModifier = '-' . $periodDays . ' days';
@@ -38,9 +40,12 @@ class AdminDashboardModel
                  WHERE status = 'active'
                    AND created_at >= datetime('now', :users_period)) AS new_users,
                 (SELECT COUNT(*) FROM torrents
-                 WHERE created_at >= datetime('now', :torrents_period)) AS new_torrents,
-                (SELECT COUNT(*) FROM torrent_downloads
-                 WHERE downloaded_at >= datetime('now', :downloads_period)) AS downloads"
+                 WHERE deleted_at IS NULL
+                 AND created_at >= datetime('now', :torrents_period)) AS new_torrents,
+                (SELECT COUNT(*) FROM torrent_downloads d
+                 JOIN torrents t ON t.id = d.torrent_id
+                 WHERE t.deleted_at IS NULL
+                 AND d.downloaded_at >= datetime('now', :downloads_period)) AS downloads"
         );
         $periodStatement->execute([
             ':users_period' => $periodModifier,
@@ -57,6 +62,7 @@ class AdminDashboardModel
              JOIN categories c ON c.id = t.category_id
              JOIN users u ON u.id = t.user_id
              JOIN statuses s ON s.id = t.status_id
+             WHERE t.deleted_at IS NULL
              ORDER BY t.created_at DESC
              LIMIT 6"
         );
@@ -81,8 +87,10 @@ class AdminDashboardModel
 
         $statement = $this->db->prepare(
             "SELECT {$bucketExpression} AS bucket, COUNT(*) AS downloads
-             FROM torrent_downloads
-             WHERE downloaded_at >= datetime('now', ?)
+             FROM torrent_downloads d
+             JOIN torrents t ON t.id = d.torrent_id
+             WHERE t.deleted_at IS NULL
+               AND d.downloaded_at >= datetime('now', ?)
              GROUP BY bucket
              ORDER BY bucket"
         );

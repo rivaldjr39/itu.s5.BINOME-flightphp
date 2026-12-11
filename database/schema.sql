@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS torrents (
     leechers INTEGER NOT NULL DEFAULT 0 CHECK (leechers >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
     FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE RESTRICT

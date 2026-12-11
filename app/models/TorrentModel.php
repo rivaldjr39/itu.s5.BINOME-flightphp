@@ -17,7 +17,24 @@ class TorrentModel
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = 10;
         $offset = ($page - 1) * $perPage;
-        $where = ["s.name = 'published'"];
+        $sortColumns = [
+            'created_at' => 't.created_at',
+            'title' => 't.title',
+            'file_size' => 't.file_size',
+            'seeders' => 't.seeders',
+            'leechers' => 't.leechers',
+        ];
+        $sort = is_string($filters['sort'] ?? null) && isset($sortColumns[$filters['sort']])
+            ? $filters['sort']
+            : 'created_at';
+        $direction = is_string($filters['direction'] ?? null)
+            ? strtolower($filters['direction'])
+            : 'desc';
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'desc';
+        }
+
+        $where = ["s.name = 'published'", 't.deleted_at IS NULL'];
         $params = [];
 
         if (!empty($filters['search'])) {
@@ -48,7 +65,7 @@ class TorrentModel
              JOIN users u ON u.id = t.user_id
              JOIN statuses s ON s.id = t.status_id
              {$whereSql}
-             ORDER BY t.created_at DESC
+             ORDER BY {$sortColumns[$sort]} " . strtoupper($direction) . ", t.id DESC
              LIMIT :limit OFFSET :offset"
         );
 
@@ -65,6 +82,8 @@ class TorrentModel
             'page' => $page,
             'per_page' => $perPage,
             'pages' => max(1, (int) ceil($total / $perPage)),
+            'sort' => $sort,
+            'direction' => $direction,
         ];
     }
 
@@ -76,7 +95,8 @@ class TorrentModel
              JOIN categories c ON c.id = t.category_id
              JOIN users u ON u.id = t.user_id
              JOIN statuses s ON s.id = t.status_id
-             WHERE t.id = ?"
+             WHERE t.id = ?
+               AND t.deleted_at IS NULL"
         );
         $statement->execute([$id]);
         $torrent = $statement->fetch(\PDO::FETCH_ASSOC);
@@ -93,6 +113,7 @@ class TorrentModel
              JOIN users u ON u.id = t.user_id
              JOIN statuses s ON s.id = t.status_id
              WHERE s.name = 'pending'
+               AND t.deleted_at IS NULL
              ORDER BY t.created_at ASC"
         )->fetchAll(\PDO::FETCH_ASSOC);
     }
@@ -109,6 +130,7 @@ class TorrentModel
                 "SELECT user_id, file_size
                  FROM torrents
                  WHERE id = ?
+                   AND deleted_at IS NULL
                    AND status_id = (SELECT id FROM statuses WHERE name = 'pending')"
             );
             $pending->execute([$id]);
@@ -123,6 +145,7 @@ class TorrentModel
                  SET status_id = (SELECT id FROM statuses WHERE name = :status),
                      updated_at = CURRENT_TIMESTAMP
                  WHERE id = :id
+                   AND deleted_at IS NULL
                    AND status_id = (SELECT id FROM statuses WHERE name = 'pending')"
             );
             $statement->execute([':status' => $status, ':id' => $id]);
@@ -155,14 +178,24 @@ class TorrentModel
     {
         $this->db->beginTransaction();
         try {
+            $torrentStatement = $this->db->prepare(
+                'SELECT file_size FROM torrents WHERE id = ? AND deleted_at IS NULL'
+            );
+            $torrentStatement->execute([$torrentId]);
+            $fileSize = $torrentStatement->fetchColumn();
+            if ($fileSize === false) {
+                throw new \RuntimeException('Torrent is unavailable.');
+            }
+
             $download = $this->db->prepare(
                 'UPDATE users
-                 SET downloaded_bytes = downloaded_bytes + (
-                     SELECT file_size FROM torrents WHERE id = ?
-                 )
-                 WHERE id = ?'
+                 SET downloaded_bytes = downloaded_bytes + :file_size
+                 WHERE id = :user_id'
             );
-            $download->execute([$torrentId, $userId]);
+            $download->execute([
+                ':file_size' => (int) $fileSize,
+                ':user_id' => $userId,
+            ]);
 
             $statement = $this->db->prepare(
                 "INSERT INTO torrent_downloads (user_id, torrent_id)
@@ -270,7 +303,8 @@ class TorrentModel
                  seeders = :seeders,
                  leechers = :leechers,
                  updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id"
+             WHERE id = :id
+               AND deleted_at IS NULL"
         );
 
         return $statement->execute($data);
@@ -278,9 +312,16 @@ class TorrentModel
 
     public function delete(int $id): bool
     {
-        $statement = $this->db->prepare('DELETE FROM torrents WHERE id = ?');
+        $statement = $this->db->prepare(
+            'UPDATE torrents
+             SET deleted_at = CURRENT_TIMESTAMP,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?
+               AND deleted_at IS NULL'
+        );
+        $statement->execute([$id]);
 
-        return $statement->execute([$id]);
+        return $statement->rowCount() === 1;
     }
 
     public function getnbTorrents(): int
@@ -289,7 +330,8 @@ class TorrentModel
             "SELECT COUNT(*)
              FROM torrents t
              JOIN statuses s ON s.id = t.status_id
-             WHERE s.name = 'published'"
+             WHERE s.name = 'published'
+               AND t.deleted_at IS NULL"
         );
         return (int) $statement->fetchColumn();
     }
