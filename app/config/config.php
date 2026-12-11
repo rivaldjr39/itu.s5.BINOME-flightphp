@@ -62,6 +62,9 @@ $app->set('csp_nonce', $nonce);
  *           User Configuration               *
  **********************************************/
 return [
+	'app_url' => 'http://localhost:8000',
+	'mail_from' => 'no-reply@torrent.com',
+
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/

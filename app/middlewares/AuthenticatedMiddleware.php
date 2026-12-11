@@ -17,8 +17,21 @@ class AuthenticatedMiddleware
 
     public function before(array $params): void
     {
-        if (AuthModel::user() === null) {
+        $user = AuthModel::user();
+        if ($user === null) {
             $this->app->redirect('/login?message=' . urlencode('Connectez-vous pour continuer.'));
+            $this->app->stop();
+        }
+
+        $statement = Flight::db()->prepare(
+            'SELECT email_verified_at FROM users WHERE id = ?'
+        );
+        $statement->execute([(int) $user['id']]);
+        $emailVerifiedAt = $statement->fetchColumn();
+        if ($emailVerifiedAt === false || $emailVerifiedAt === null) {
+            $this->app->redirect('/login?message=' . urlencode(
+                'Vérifiez votre adresse e-mail avant d’accéder à votre compte.'
+            ));
             $this->app->stop();
         }
     }

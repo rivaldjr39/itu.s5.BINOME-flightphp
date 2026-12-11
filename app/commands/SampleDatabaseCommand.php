@@ -57,6 +57,9 @@ class SampleDatabaseCommand extends AbstractBaseCommand
                 'torrent_file_path' => 'TEXT',
             ],
             'users' => [
+                'email_verified_at' => 'TEXT',
+                'email_verification_token_hash' => 'TEXT',
+                'email_verification_expires_at' => 'TEXT',
                 'uploaded_bytes' => 'INTEGER NOT NULL DEFAULT 53687091200 CHECK (uploaded_bytes >= 0)',
                 'downloaded_bytes' => 'INTEGER NOT NULL DEFAULT 1073741824 CHECK (downloaded_bytes >= 0)',
             ],

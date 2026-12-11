@@ -50,6 +50,13 @@
                 </button>
             </form>
 
+            <form class="auth-fields" method="post" action="/resend-verification">
+                <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+                <label class="auth-visually-hidden" for="verification-email">Adresse e-mail pour le renvoi du lien</label>
+                <input id="verification-email" type="email" name="email" autocomplete="email" placeholder="E-mail pour renvoyer le lien" aria-label="Adresse e-mail pour le renvoi du lien" required>
+                <button class="auth-submit" type="submit">Renvoyer le lien de vérification</button>
+            </form>
+
             <a class="auth-switch-button" href="/register">
                 <img src="/assets/icons/plus.svg" alt="" aria-hidden="true">
                 Créer un compte

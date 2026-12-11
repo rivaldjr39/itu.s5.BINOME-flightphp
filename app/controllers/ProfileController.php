@@ -100,8 +100,15 @@ class ProfileController
 
         if (!$errors) {
             try {
+                $emailChanged = strtolower($values['email']) !== strtolower($sessionUser['email']);
                 $this->model->updateUser((int) $sessionUser['id'], $values['username'], $values['email']);
                 AuthModel::syncProfile((int) $sessionUser['id'], $values['username'], strtolower($values['email']));
+                if ($emailChanged) {
+                    Flight::redirect('/login?message=' . urlencode(
+                        'Adresse e-mail modifiée. Vérifiez la nouvelle adresse ou demandez un nouveau lien de vérification.'
+                    ));
+                    return;
+                }
                 Flight::redirect('/profile?message=' . urlencode('Profil mis à jour.'));
                 return;
             } catch (PDOException $exception) {

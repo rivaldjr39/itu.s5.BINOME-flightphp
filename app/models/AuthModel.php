@@ -45,11 +45,14 @@ class AuthModel
             && hash_equals($_SESSION['_csrf'], $token);
     }
 
+    /**
+     * @return array{status: string, user?: array<string, mixed>}|null
+     */
     public function login(string $email, string $password): ?array
     {
         $statement = $this->db->prepare(
             "SELECT id, username, email, password_hash, role, status,
-                    uploaded_bytes, downloaded_bytes
+                    uploaded_bytes, downloaded_bytes, email_verified_at
              FROM users
              WHERE email = :email
              LIMIT 1"
@@ -59,6 +62,10 @@ class AuthModel
 
         if (!$user || $user['status'] !== 'active' || !password_verify($password, $user['password_hash'])) {
             return null;
+        }
+
+        if ($user['email_verified_at'] === null) {
+            return ['status' => 'email_unverified'];
         }
 
         self::startSession();
@@ -72,7 +79,10 @@ class AuthModel
             'downloaded_bytes' => (int) $user['downloaded_bytes'],
         ];
 
-        return $_SESSION['user'];
+        return [
+            'status' => 'authenticated',
+            'user' => $_SESSION['user'],
+        ];
     }
 
     public function logout(): void
@@ -90,14 +100,22 @@ class AuthModel
 
     public function register(string $username, string $password, string $email): array
     {
+        $verificationToken = bin2hex(random_bytes(32));
         $statement = $this->db->prepare(
-            "INSERT INTO users (username, email, password_hash, role, status)
-             VALUES (:username, :email, :password_hash, 'user', 'active')"
+            "INSERT INTO users (
+                username, email, password_hash, role, status,
+                email_verification_token_hash, email_verification_expires_at
+             )
+             VALUES (
+                :username, :email, :password_hash, 'user', 'active',
+                :token_hash, datetime('now', '+1 day')
+             )"
         );
         $statement->execute([
             ':username' => trim($username),
             ':email' => strtolower(trim($email)),
             ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            ':token_hash' => hash('sha256', $verificationToken),
         ]);
 
         return [
@@ -105,7 +123,46 @@ class AuthModel
             'username' => trim($username),
             'email' => strtolower(trim($email)),
             'role' => 'user',
+            'verification_token' => $verificationToken,
         ];
+    }
+
+    public function verifyEmail(string $token): bool
+    {
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            return false;
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET email_verified_at = CURRENT_TIMESTAMP,
+                 email_verification_token_hash = NULL,
+                 email_verification_expires_at = NULL
+             WHERE email_verification_token_hash = :token_hash
+               AND email_verification_expires_at > CURRENT_TIMESTAMP
+               AND email_verified_at IS NULL"
+        );
+        $statement->execute([':token_hash' => hash('sha256', $token)]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function renewVerificationToken(string $email): ?string
+    {
+        $token = bin2hex(random_bytes(32));
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET email_verification_token_hash = :token_hash,
+                 email_verification_expires_at = datetime('now', '+1 day')
+             WHERE email = :email
+               AND email_verified_at IS NULL"
+        );
+        $statement->execute([
+            ':token_hash' => hash('sha256', $token),
+            ':email' => strtolower(trim($email)),
+        ]);
+
+        return $statement->rowCount() === 1 ? $token : null;
     }
 
     public static function user(): ?array

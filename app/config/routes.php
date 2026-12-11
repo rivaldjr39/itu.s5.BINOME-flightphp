@@ -16,7 +16,11 @@ use flight\net\Router;
  */
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
-$authController = new AuthController(Flight::db());
+$authController = new AuthController(
+	Flight::db(),
+	(string) ($config['app_url'] ?? ''),
+	(string) ($config['mail_from'] ?? '')
+);
 $adminDashboardController = new AdminDashboardController(Flight::db());
 $profileController = new ProfileController(Flight::db());
 $torrentController = new TorrentController(Flight::db());
@@ -26,6 +30,8 @@ $router->group('', function(Router $router) use ($authController, $torrentContro
 	$router->post('/login', [$authController, 'login']);
 	$router->get('/register', [$authController, 'showRegister']);
 	$router->post('/register', [$authController, 'register']);
+	$router->get('/verify-email', [$authController, 'verifyEmail']);
+	$router->post('/resend-verification', [$authController, 'resendVerification']);
 	$router->post('/logout', [$authController, 'logout']);
 }, [ SecurityHeadersMiddleware::class ]);
 

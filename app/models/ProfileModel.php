@@ -28,10 +28,23 @@ class ProfileModel
     {
         $statement = $this->db->prepare(
             'UPDATE users
-             SET username = ?, email = ?, updated_at = CURRENT_TIMESTAMP
+             SET username = ?,
+                 email_verified_at = CASE WHEN email = ? THEN email_verified_at ELSE NULL END,
+                 email_verification_token_hash = CASE WHEN email = ? THEN email_verification_token_hash ELSE NULL END,
+                 email_verification_expires_at = CASE WHEN email = ? THEN email_verification_expires_at ELSE NULL END,
+                 email = ?,
+                 updated_at = CURRENT_TIMESTAMP
              WHERE id = ?'
         );
-        $statement->execute([$username, strtolower($email), $id]);
+        $normalizedEmail = strtolower($email);
+        $statement->execute([
+            $username,
+            $normalizedEmail,
+            $normalizedEmail,
+            $normalizedEmail,
+            $normalizedEmail,
+            $id,
+        ]);
     }
 
     public function getUploads(int $userId): array

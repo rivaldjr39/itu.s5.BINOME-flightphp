@@ -37,6 +37,11 @@ php runway init:torrent-db
 
 La base est créée dans `database/torrent.sqlite`.
 
+Dans `app/config/config.php`, configurez également `app_url` avec l’URL publique
+de l’application et `mail_from` avec une adresse d’expédition valide. La
+vérification utilise la fonction `mail()` de PHP : le serveur doit donc être
+configuré pour envoyer des e-mails.
+
 ## Comptes de démonstration
 
 Pour ajouter les comptes, torrents et sessions de démonstration, exécutez à la racine du dépôt :
@@ -49,6 +54,10 @@ sqlite3 database/torrent.sqlite < database/seed.sql
 | --- | --- | --- |
 | Utilisateur | `demo@example.com` | `user1234` |
 | Administrateur | `admin@example.com` | `admin1234` |
+
+La connexion et l’accès à l’application nécessitent une adresse e-mail vérifiée.
+Les comptes de démonstration sont pré-vérifiés. Après une modification de l’adresse,
+utilisez le formulaire de renvoi sur la page de connexion pour la vérifier à nouveau.
 
 La connexion se fait avec l’adresse e-mail. N’exécutez le script qu’une seule fois : les torrents de démonstration seraient ajoutés à nouveau à chaque exécution.
 

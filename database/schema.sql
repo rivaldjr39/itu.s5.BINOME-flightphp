@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    email_verified_at TEXT,
+    email_verification_token_hash TEXT,
+    email_verification_expires_at TEXT,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user'
         CHECK (role IN ('user', 'admin')),
