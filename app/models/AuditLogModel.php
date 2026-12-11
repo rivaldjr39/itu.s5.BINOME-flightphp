@@ -11,6 +11,7 @@ class AuditLogModel
     private const ACTION_LABELS = [
         'login_failed' => 'Échec de connexion',
         'torrent_soft_deleted' => 'Suppression logique d’un torrent',
+        'torrent_restored' => 'Restauration d’un torrent',
         'torrent_hard_deleted' => 'Suppression définitive d’un torrent',
     ];
 

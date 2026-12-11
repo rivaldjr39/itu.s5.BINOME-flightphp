@@ -53,6 +53,7 @@ $router->group('', function(Router $router) use ($torrentController, $profileCon
 	$router->get('/admin/dashboard', [$adminDashboardController, 'show']);
 	$router->get('/admin/journal', [$auditLogController, 'index']);
 	$router->get('/admin/torrents/deleted', [$torrentController, 'deleted']);
+	$router->post('/admin/torrents/@id/restore', [$torrentController, 'restore']);
 	$router->post('/admin/torrents/@id/permanently-delete', [$torrentController, 'permanentlyDelete']);
 	$router->get('/admin/torrents/pending', [$torrentController, 'pending']);
 	$router->post('/admin/torrents/@id/moderate', [$torrentController, 'moderate']);
