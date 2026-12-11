@@ -1194,6 +1194,113 @@ a.dashboard-stat-card:hover {
     font-weight: 650;
 }
 
+.audit-panel {
+    overflow: hidden;
+}
+
+.audit-filters {
+    display: grid;
+    margin-bottom: 18px;
+    align-items: end;
+    grid-template-columns: repeat(4, minmax(120px, 1fr)) auto auto;
+    gap: 12px;
+}
+
+.audit-filters label {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.audit-filters input,
+.audit-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--text);
+    background: rgba(7, 20, 17, .65);
+    color-scheme: dark;
+}
+
+.audit-filters button {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 11px;
+}
+
+.audit-reset {
+    padding: 10px 0;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.audit-reset:hover {
+    color: var(--accent);
+}
+
+.audit-errors {
+    margin-bottom: 14px;
+    padding: 12px 15px;
+    border: 1px solid rgba(255, 123, 120, .3);
+    border-radius: 9px;
+    color: #ffc0bb;
+    background: rgba(107, 37, 43, .22);
+    font-size: 12px;
+}
+
+.audit-errors p {
+    margin: 0;
+}
+
+.audit-errors p + p {
+    margin-top: 5px;
+}
+
+.audit-table {
+    min-width: 760px;
+}
+
+.audit-table td:first-child {
+    white-space: nowrap;
+}
+
+.audit-table td small {
+    display: inline-block;
+    margin-left: 5px;
+    color: var(--muted);
+}
+
+.audit-empty {
+    margin: 0;
+    padding: 22px;
+    border: 1px dashed rgba(154, 173, 184, .25);
+    border-radius: 9px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.audit-pagination {
+    display: flex;
+    margin-top: 18px;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.audit-pagination a {
+    color: var(--accent);
+    font-weight: 650;
+}
+
 @media (max-width: 1000px) {
     .dashboard-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1201,6 +1308,10 @@ a.dashboard-stat-card:hover {
 
     .dashboard-content-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .audit-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -1220,6 +1331,10 @@ a.dashboard-stat-card:hover {
 
     .dashboard-period label {
         flex: 1 1 auto;
+    }
+
+    .audit-filters {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .dashboard-stats {

@@ -118,6 +118,56 @@ class TorrentModel
         )->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    public function getDeletedTorrents(): array
+    {
+        return $this->db->query(
+            "SELECT t.id, t.title, t.image_path, t.torrent_file_path, t.deleted_at,
+                    u.id AS user_id, u.username
+             FROM torrents t
+             JOIN users u ON u.id = t.user_id
+             WHERE t.deleted_at IS NOT NULL
+             ORDER BY t.deleted_at DESC, t.id DESC"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function findDeleted(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT t.id, t.title, t.image_path, t.torrent_file_path, t.deleted_at,
+                    u.id AS user_id, u.username
+             FROM torrents t
+             JOIN users u ON u.id = t.user_id
+             WHERE t.id = ? AND t.deleted_at IS NOT NULL"
+        );
+        $statement->execute([$id]);
+        $torrent = $statement->fetch(\PDO::FETCH_ASSOC);
+
+        return $torrent ?: null;
+    }
+
+    public function permanentlyDelete(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'DELETE FROM torrents WHERE id = ? AND deleted_at IS NOT NULL'
+        );
+        $statement->execute([$id]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function hasUploadPathInUse(string $path): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1
+             FROM torrents
+             WHERE image_path = :path OR torrent_file_path = :path
+             LIMIT 1'
+        );
+        $statement->execute([':path' => $path]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     public function setPendingStatus(int $id, string $status): bool
     {
         if (!in_array($status, ['published', 'rejected'], true)) {

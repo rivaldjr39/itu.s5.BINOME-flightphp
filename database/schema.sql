@@ -95,6 +95,19 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
     requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    actor_user_id INTEGER,
+    actor_username TEXT,
+    target_type TEXT,
+    target_id INTEGER,
+    target_username TEXT,
+    target_label TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_torrents_category
     ON torrents(category_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_torrents_status
@@ -111,6 +124,12 @@ CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user
     ON password_reset_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email_time
     ON password_reset_requests(email_hash, requested_at);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created
+    ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action_created
+    ON audit_logs(action, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_users
+    ON audit_logs(actor_username, target_username);
 
 INSERT OR IGNORE INTO categories (name, slug) VALUES
     ('Films', 'films'),
