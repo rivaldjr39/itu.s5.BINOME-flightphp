@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\AuthModel;
+use app\models\AuditLogModel;
 use app\models\TorrentModel;
 use app\utils\ByteFormatter;
 use Flight;
@@ -13,10 +14,14 @@ class TorrentController
     private const MAX_TORRENT_SIZE = 10485760;
 
     private $model;
+    private $db;
+    private $auditLog;
 
     public function __construct($db)
     {
+        $this->db = $db;
         $this->model = new TorrentModel($db);
+        $this->auditLog = new AuditLogModel($db);
     }
 
     public function index(): void
@@ -25,10 +30,15 @@ class TorrentController
             'search' => trim((string) ($_GET['search'] ?? '')),
             'category_id' => (int) ($_GET['category_id'] ?? 0),
             'page' => (int) ($_GET['page'] ?? 1),
+            'sort' => $_GET['sort'] ?? 'created_at',
+            'direction' => $_GET['direction'] ?? 'desc',
         ];
+        $result = $this->model->getAll($filters);
+        $filters['sort'] = $result['sort'];
+        $filters['direction'] = $result['direction'];
 
         Flight::render('torrents/index', [
-            'result' => $this->model->getAll($filters),
+            'result' => $result,
             'categories' => $this->model->getCategories(),
             'NbTorrents' => $this->model->getnbTorrents(),
             'filters' => $filters,
@@ -55,6 +65,110 @@ class TorrentController
         ]);
     }
 
+    public function deleted(): void
+    {
+        $this->requireAdmin();
+
+        Flight::render('torrents/deleted', [
+            'torrents' => $this->model->getDeletedTorrents(),
+            'message' => $_GET['message'] ?? null,
+            'user' => AuthModel::user(),
+            'csrf' => AuthModel::csrfToken(),
+        ]);
+    }
+
+    public function restore($id): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrf();
+
+        $id = (int) $id;
+        $torrent = $this->model->findDeleted($id);
+        if ($torrent === null) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        $actor = AuthModel::user();
+        $this->db->beginTransaction();
+        try {
+            $restored = $this->model->restore($id);
+            if ($restored) {
+                $this->auditLog->record(
+                    'torrent_restored',
+                    (int) $actor['id'],
+                    $actor['username'],
+                    'torrent',
+                    $id,
+                    $torrent['username'],
+                    $torrent['title']
+                );
+            }
+
+            if ($restored) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        if (!$restored) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        Flight::redirect('/admin/torrents/deleted?message=' . urlencode('Torrent restauré.'));
+    }
+
+    public function permanentlyDelete($id): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrf();
+
+        $torrent = $this->model->findDeleted((int) $id);
+        if ($torrent === null) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        $actor = AuthModel::user();
+        $this->db->beginTransaction();
+        try {
+            $deleted = $this->model->permanentlyDelete((int) $id);
+            if ($deleted) {
+                $this->auditLog->record(
+                    'torrent_hard_deleted',
+                    (int) $actor['id'],
+                    $actor['username'],
+                    'torrent',
+                    (int) $id,
+                    $torrent['username'],
+                    $torrent['title']
+                );
+            }
+
+            if ($deleted) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        if (!$deleted) {
+            Flight::halt(404, 'Torrent supprimé introuvable.');
+        }
+
+        $this->removePurgedTorrentFiles($torrent);
+        Flight::redirect('/admin/torrents/deleted?message=' . urlencode('Torrent supprimé définitivement.'));
+    }
+
     public function moderate($id): void
     {
         $this->requireAdmin();
@@ -68,7 +182,8 @@ class TorrentController
         if ($this->model->find((int) $id) === null) {
             Flight::halt(404, 'Torrent introuvable.');
         }
-        if (!$this->model->setPendingStatus((int) $id, $status)) {
+        $actor = AuthModel::user();
+        if (!$this->model->setPendingStatus((int) $id, $status, (int) $actor['id'], (string) $actor['username'])) {
             Flight::redirect('/admin/torrents/pending?message=' . urlencode('Ce torrent a déjà été traité.'));
             return;
         }
@@ -141,6 +256,7 @@ class TorrentController
 
         Flight::render('torrents/show', [
             'torrent' => $torrent,
+            'statusHistory' => $this->model->getStatusHistory((int) $id),
             'message' => $_GET['message'] ?? null,
             'user' => $user,
             'csrf' => AuthModel::csrfToken(),
@@ -245,7 +361,8 @@ class TorrentController
         }
 
         try {
-            $this->model->update($id, $data['values']);
+            $actor = AuthModel::user();
+            $this->model->update($id, $data['values'], (int) $actor['id'], (string) $actor['username']);
         } catch (\PDOException $exception) {
             $this->removeUploadsExcept($savedUploads, $torrent);
             $valuesBeforeUploads['id'] = $id;
@@ -266,11 +383,37 @@ class TorrentController
         $this->requireOwnerOrAdmin($torrent);
         $this->requireCsrf();
 
-        $this->model->delete($id);
-        $this->removeUploads([
-            'image_path' => $torrent['image_path'] ?? null,
-            'torrent_file_path' => $torrent['torrent_file_path'] ?? null,
-        ]);
+        $actor = AuthModel::user();
+        $this->db->beginTransaction();
+        try {
+            $deleted = $this->model->delete((int) $id);
+            if ($deleted) {
+                $this->auditLog->record(
+                    'torrent_soft_deleted',
+                    (int) $actor['id'],
+                    $actor['username'],
+                    'torrent',
+                    (int) $id,
+                    $torrent['username'],
+                    $torrent['title']
+                );
+            }
+
+            if ($deleted) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        if (!$deleted) {
+            Flight::halt(404, 'Torrent introuvable.');
+        }
         Flight::redirect('/?message=' . urlencode('Torrent supprimé avec succès.'));
     }
 
@@ -469,6 +612,44 @@ class TorrentController
             $absolutePath = __DIR__ . '/../../public' . $path;
             if (is_file($absolutePath)) {
                 unlink($absolutePath);
+            }
+        }
+    }
+
+    private function removePurgedTorrentFiles(array $torrent): void
+    {
+        $uploadsRoot = realpath(__DIR__ . '/../../public/uploads');
+        if ($uploadsRoot === false) {
+            return;
+        }
+
+        foreach (['image_path', 'torrent_file_path'] as $pathKey) {
+            $path = $torrent[$pathKey] ?? null;
+            if ($path === null || $path === '') {
+                continue;
+            }
+            if (!is_string($path) || !preg_match('#^/uploads/(?:images|torrents)/[^/\\\\]{1,255}$#u', $path)) {
+                throw new \RuntimeException('Le chemin d’un fichier associé au torrent est invalide.');
+            }
+            if ($this->model->hasUploadPathInUse($path)) {
+                continue;
+            }
+
+            $absolutePath = __DIR__ . '/../../public' . $path;
+            $realPath = realpath($absolutePath);
+            if ($realPath === false || !is_file($realPath)) {
+                continue;
+            }
+
+            $uploadsPrefix = rtrim($uploadsRoot, '/\\') . DIRECTORY_SEPARATOR;
+            $isInsideUploads = DIRECTORY_SEPARATOR === '\\'
+                ? strncasecmp($realPath, $uploadsPrefix, strlen($uploadsPrefix)) === 0
+                : strpos($realPath, $uploadsPrefix) === 0;
+            if (!$isInsideUploads) {
+                throw new \RuntimeException('Un fichier associé au torrent se trouve hors du stockage autorisé.');
+            }
+            if (!unlink($absolutePath)) {
+                throw new \RuntimeException('Impossible de supprimer un fichier associé au torrent.');
             }
         }
     }

@@ -1,15 +1,24 @@
 -- Données de démonstration pour l'application torrent.
 -- Les mots de passe sont stockés sous forme de hash.
+-- Les torrents de démonstration restent actifs (deleted_at est NULL par défaut).
 
 PRAGMA foreign_keys = ON;
 
 BEGIN TRANSACTION;
 
 INSERT OR IGNORE INTO users
-    (username, email, password_hash, role, status, uploaded_bytes, downloaded_bytes)
+    (username, email, email_verified_at, password_hash, role, status, uploaded_bytes, downloaded_bytes)
 VALUES
-    ('demo', 'demo@example.com', '$2y$10$96/L8yO2DWacpQIa3.VFgunQkY2BkdQgRahtq0ypvUS.oGEAsf2U.', 'user', 'active', 53687091200, 1073741824),
-    ('admin', 'admin@example.com', '$2y$10$bGj0JAoM/Of3iMoOF2AiDeX7Celc698/XzoyhyuQzeXAuJUvEj3b6', 'admin', 'active', 53687091200, 1073741824);
+    ('demo', 'demo@example.com', CURRENT_TIMESTAMP, '$2y$10$96/L8yO2DWacpQIa3.VFgunQkY2BkdQgRahtq0ypvUS.oGEAsf2U.', 'user', 'active', 53687091200, 1073741824),
+    ('admin', 'admin@example.com', CURRENT_TIMESTAMP, '$2y$10$bGj0JAoM/Of3iMoOF2AiDeX7Celc698/XzoyhyuQzeXAuJUvEj3b6', 'admin', 'active', 53687091200, 1073741824);
+
+UPDATE users
+SET email_verified_at = CURRENT_TIMESTAMP
+WHERE email_verified_at IS NULL
+  AND (
+      (username = 'demo' AND email = 'demo@example.com')
+      OR (username = 'admin' AND email = 'admin@example.com')
+  );
 
 INSERT OR IGNORE INTO torrents
     (user_id, category_id, status_id, title, description,

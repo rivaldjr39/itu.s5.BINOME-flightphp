@@ -12,6 +12,8 @@
                 <?php if (($user['role'] ?? '') === 'admin'): ?>
                     <li><a href="/admin/dashboard"><img class="nav-icon" src="/assets/icons/speedometer2.svg" alt="" aria-hidden="true"><span>Dashboard</span></a></li>
                     <li><a href="/admin/torrents/pending"><img class="nav-icon" src="/assets/icons/shield-check.svg" alt="" aria-hidden="true"><span>Modération</span></a></li>
+                    <li><a href="/admin/torrents/deleted"><img class="nav-icon" src="/assets/icons/trash3.svg" alt="" aria-hidden="true"><span>Corbeille</span></a></li>
+                    <li><a href="/admin/journal"><img class="nav-icon" src="/assets/icons/journal-text.svg" alt="" aria-hidden="true"><span>Journal</span></a></li>
                 <?php endif; ?>
                 <?php
                     $uploadedBytes = (int) ($user['uploaded_bytes'] ?? 0);
