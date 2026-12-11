@@ -58,6 +58,17 @@ CREATE TABLE IF NOT EXISTS torrents (
     FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS torrent_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    torrent_id INTEGER NOT NULL,
+    old_status TEXT NOT NULL,
+    new_status TEXT NOT NULL,
+    actor_user_id INTEGER,
+    actor_username TEXT NOT NULL,
+    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS torrent_downloads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -114,6 +125,8 @@ CREATE INDEX IF NOT EXISTS idx_torrents_status
     ON torrents(status_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_torrents_user
     ON torrents(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_torrent_status_history_torrent
+    ON torrent_status_history(torrent_id, changed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_torrent_downloads_user
     ON torrent_downloads(user_id, downloaded_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user

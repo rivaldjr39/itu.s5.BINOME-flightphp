@@ -1676,6 +1676,61 @@ a.dashboard-stat-card:hover {
     overflow-wrap: anywhere;
 }
 
+.torrent-status-history {
+    margin-top: 12px;
+}
+
+.torrent-status-history-list {
+    display: grid;
+    margin: 0;
+    padding: 0 0 0 20px;
+    gap: 16px;
+    list-style: none;
+}
+
+.torrent-status-history-event {
+    position: relative;
+    padding-left: 18px;
+    border-left: 1px solid rgba(96, 214, 178, .3);
+}
+
+.torrent-status-history-event::before {
+    position: absolute;
+    top: 3px;
+    left: -5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    content: "";
+}
+
+.torrent-status-history-event p {
+    display: flex;
+    margin: 0 0 5px;
+    align-items: center;
+    gap: 7px;
+    color: #c4d2d7;
+    font-size: 13px;
+}
+
+.torrent-status-history-event p strong {
+    color: var(--accent);
+}
+
+.torrent-status-history-event div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.torrent-status-history-event div strong {
+    color: #d7e3e6;
+}
+
 @media (max-width: 900px) {
     .torrent-detail-page {
         padding: 24px 20px 56px;

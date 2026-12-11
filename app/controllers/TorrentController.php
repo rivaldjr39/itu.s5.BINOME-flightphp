@@ -182,7 +182,8 @@ class TorrentController
         if ($this->model->find((int) $id) === null) {
             Flight::halt(404, 'Torrent introuvable.');
         }
-        if (!$this->model->setPendingStatus((int) $id, $status)) {
+        $actor = AuthModel::user();
+        if (!$this->model->setPendingStatus((int) $id, $status, (int) $actor['id'], (string) $actor['username'])) {
             Flight::redirect('/admin/torrents/pending?message=' . urlencode('Ce torrent a déjà été traité.'));
             return;
         }
@@ -255,6 +256,7 @@ class TorrentController
 
         Flight::render('torrents/show', [
             'torrent' => $torrent,
+            'statusHistory' => $this->model->getStatusHistory((int) $id),
             'message' => $_GET['message'] ?? null,
             'user' => $user,
             'csrf' => AuthModel::csrfToken(),
@@ -359,7 +361,8 @@ class TorrentController
         }
 
         try {
-            $this->model->update($id, $data['values']);
+            $actor = AuthModel::user();
+            $this->model->update($id, $data['values'], (int) $actor['id'], (string) $actor['username']);
         } catch (\PDOException $exception) {
             $this->removeUploadsExcept($savedUploads, $torrent);
             $valuesBeforeUploads['id'] = $id;
