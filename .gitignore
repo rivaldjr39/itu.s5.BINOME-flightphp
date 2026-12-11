@@ -3,3 +3,4 @@
 /database/*.sqlite-wal
 /storage/password-reset.log
 /vendor
+/public/uploads
