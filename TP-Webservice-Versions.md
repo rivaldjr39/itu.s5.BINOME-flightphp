@@ -270,9 +270,9 @@ Ajoutez dans le groupe `/api/v1` :
 
 | Verbe | Route | Action | Succès | Échecs |
 |-------|-------|--------|--------|--------|
-| POST | `/commandes` | créer | 201 + en-tête `Location` | 400 |
-| PUT | `/commandes/@id` | modifier | 200 | 400, 404 |
-| DELETE | `/commandes/@id` | supprimer | 204 | 404 |
+| POST | `/torrents` | créer | 201 + en-tête `Location` | 400, 401, 403 |
+| PUT | `/torrents/@id` | modifier | 200 | 400, 401, 403, 404 |
+| DELETE | `/torrents/@id` | supprimer | 204 | 401, 403, 404 |
 
 Lecture du corps JSON dans le contrôleur :
 
@@ -287,27 +287,51 @@ if (!is_array($data)) {
 Pour le `201`, ajoutez l'en-tête qui indique l'adresse de la nouvelle ressource :
 
 ```php
-Flight::response()->header('Location', "/api/v1/commandes/$id");
+Flight::response()->header('Location', "/api/V1/torrents/$id");
 ```
 
 ### Vérification
 
 ```bash
 # Création
-curl -i -X POST http://localhost:8000/api/v1/commandes \
+curl -i -X POST http://localhost:8000/api/V1/torrents \
   -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":15000,"statut":"en_attente","date_cmd":"2026-12-15"}'
-
-# Modification
-curl -i -X PUT http://localhost:8000/api/v1/commandes/1 \
-  -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":18000,"statut":"payee","date_cmd":"2026-12-15"}'
-
-# Suppression
-curl -i -X DELETE http://localhost:8000/api/v1/commandes/1
+  -d '{"title":"Test API curl","category_id":1,"file_name":"test-api-202612151137","file_size":15000,"description":"Torrent de test"}'
 ```
 
-Après chaque appel, rechargez la page web `/commandes` : les changements doivent apparaître. C'est la preuve que web et API partagent le même modèle.
+
+```http
+HTTP/1.1 201 Created
+Location: /api/V1/torrents/25
+Content-Type: application/json
+
+{"id":25,"user_id":1,"category_id":1,"status_id":1,"title":"Test API curl","description":"Torrent de test","file_name":"test-api-202612151137","file_size":15000,"image_path":null,"torrent_file_path":null,"seeders":0,"leechers":0,"created_at":"2026-12-15 08:38:44","updated_at":"2026-12-15 08:38:44","deleted_at":null,"category_name":"Films","username":"demo","status_name":"pending"}
+```
+
+```bash
+# Modification
+curl -i -X PUT http://localhost:8000/api/V1/torrents/25 \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Test API curl modifié","category_id":1,"file_name":"test-api-202612151137","file_size":18000,"description":"Torrent modifié via API"}'
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":25,"user_id":1,"category_id":1,"status_id":1,"title":"Test API curl modifi\u00e9","description":"Torrent modifi\u00e9 via API","file_name":"test-api-202612151137","file_size":18000,"image_path":null,"torrent_file_path":null,"seeders":0,"leechers":0,"created_at":"2026-12-15 08:38:44","updated_at":"2026-12-15 08:38:50","deleted_at":null,"category_name":"Films","username":"demo","status_name":"pending"}
+```
+
+```bash
+# Suppression
+curl -i -X DELETE http://localhost:8000/api/V1/torrents/25
+```
+
+
+```http
+HTTP/1.1 204 No Content
+Content-type: text/html; charset=UTF-8
+```
 
 ### Pièges
 
@@ -373,12 +397,12 @@ Votre API v1 est maintenant utilisée par des clients (une page Vue, une applica
 
 Pour chacun, indiquez « compatible » ou « cassant » dans le fichier de suivi, avec une phrase de justification.
 
-1. Ajouter le champ `email` dans la réponse.
-2. Renommer `date_cmd` en `date_commande`.
-3. Passer `montant` de `15000` à `{ "valeur": 15000, "devise": "MGA" }`.
-4. Ajouter un paramètre facultatif `?statut=payee` sur la liste.
-5. Entourer la liste d'un objet `{ "data": [...] }`.
-6. Faire renvoyer `404` au lieu de `200` avec une liste vide.
+1. Ajouter le champ `email` dans la réponse. : **Compatible**
+2. Renommer `date_cmd` en `date_commande`. : **Cassant**
+3. Passer `montant` de `15000` à `{ "valeur": 15000, "devise": "MGA" }`. : **Compatible**
+4. Ajouter un paramètre facultatif `?statut=payee` sur la liste. : **Compatible**
+5. Entourer la liste d'un objet `{ "data": [...] }`. : **Compatible**
+6. Faire renvoyer `404` au lieu de `200` avec une liste vide. : **Cassant**
 
 ### Stratégies de versionnement
 
@@ -390,7 +414,7 @@ Pour chacun, indiquez « compatible » ou « cassant » dans le fichier de suivi
 
 **Choix pour ce TP : la version dans l'URL.**
 
----
+Pour ce TP, nous allons utiliser la version dans l'URL pour gérer les évolutions de l'API.
 
 ## Partie 7 — Créer la version 2 
 
