@@ -2,6 +2,8 @@
 
 use app\api\v1\TorrentControllerV1;
 
+require_once __DIR__ . '/Reponse.php';
+
 $torrentControllerV1 = new TorrentControllerV1(Flight::db());
 
 Flight::group('/api/V1', function () use ($torrentControllerV1) {
