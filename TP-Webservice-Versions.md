@@ -198,7 +198,7 @@ Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON
    - pour la liste : quand le table est vide , le code http est 200 avec un tableau vide.
    - pour une commande spécifique : si elle n'existe pas, le code http est 404 avec un message d'erreur JSON.
 2. Comparez la page `/commandes` et la réponse JSON : quelles données sont identiques, lesquelles diffèrent ?
-  - 
+  - tous sont identique sauf la date 
 
 **Commit** : `feat(api): GET /api/v1/commandes`
 
