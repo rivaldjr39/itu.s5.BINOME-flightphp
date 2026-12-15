@@ -187,6 +187,7 @@ class CommandeControllerV1
 
 ```bash
 curl -i http://localhost:8000/api/V1/torrents/1
+curl -i http://localhost:8000/api/V1/torrents
 ```
 
 Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON valide.
@@ -194,7 +195,10 @@ Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON
 ### Questions
 
 1. Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?
+   - pour la liste : quand le table est vide , le code http est 200 avec un tableau vide.
+   - pour une commande spécifique : si elle n'existe pas, le code http est 404 avec un message d'erreur JSON.
 2. Comparez la page `/commandes` et la réponse JSON : quelles données sont identiques, lesquelles diffèrent ?
+  - 
 
 **Commit** : `feat(api): GET /api/v1/commandes`
 
