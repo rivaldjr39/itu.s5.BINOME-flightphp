@@ -186,7 +186,7 @@ class CommandeControllerV1
 ### Vérification
 
 ```bash
-curl -i http://localhost:8000/api/v1/commandes
+curl -i http://localhost:8000/api/V1/torrents/1
 ```
 
 Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON valide.
