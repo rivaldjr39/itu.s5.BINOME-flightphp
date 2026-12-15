@@ -67,6 +67,11 @@ $router->group('', function(Router $router) use ($torrentController, $profileCon
 }, [SecurityHeadersMiddleware::class, AuthenticatedMiddleware::class]);
 
 $app->map('notFound', function() {
+	if (strpos(Flight::request()->url, '/api') === 0) {
+		\Reponse::erreur('Route introuvable', 404);
+		return;
+	}
+
 	Flight::response()->status(404);
 	Flight::render('errors/404', [
 		'user' => AuthModel::user(),
