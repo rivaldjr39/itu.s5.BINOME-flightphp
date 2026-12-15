@@ -84,7 +84,7 @@ CREATE TABLE commandes (
 3. Vérifiez que l'application démarre et que les pages s'affichent.
 4. Vérifiez que `curl` ou Postman fonctionne :
    ```bash
-   curl -i http://localhost:8000/commandes
+   curl -i http://localhost:8000/admin/dashboard
    ```
 
 **Vérification** : la page HTML s'affiche, le tag `v0` existe.
