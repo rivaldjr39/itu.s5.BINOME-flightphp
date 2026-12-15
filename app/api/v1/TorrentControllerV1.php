@@ -17,11 +17,11 @@ class TorrentControllerV1
     {
         $torrent = $this->model->find((int) $id);
         if ($torrent === null) {
-            \Flight::json(['error' => 'Torrent not found'], 404);
+            \Reponse::erreur('Torrent introuvable', 404);
             return;
         }
 
-        \Flight::json($torrent);
+        \Reponse::ok($torrent);
     }
 
     public function list(): void
@@ -34,6 +34,6 @@ class TorrentControllerV1
             'direction' => $_GET['direction'] ?? 'desc',
         ];
 
-        \Flight::json($this->model->getAll($filters));
+        \Reponse::ok($this->model->getAll($filters));
     }
 }
