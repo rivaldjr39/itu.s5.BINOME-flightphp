@@ -192,21 +192,18 @@ class TorrentControllerV1
 
     private function validatedTorrentData(array $data, ?array $existing, int $userId): ?array
     {
-        $title = $data['title'] ?? null;
-        $categoryId = filter_var($data['category_id'] ?? null, FILTER_VALIDATE_INT);
-        $fileName = $data['file_name'] ?? null;
-        $fileSize = filter_var($data['file_size'] ?? null, FILTER_VALIDATE_INT);
+        foreach (TorrentModel::valider($data) as $field => $message) {
+            \Reponse::erreur($field . ' : ' . $message, 400);
+            return null;
+        }
+
+        $title = trim($data['title']);
+        $categoryId = (int) $data['category_id'];
+        $fileName = trim($data['file_name']);
+        $fileSize = (int) $data['file_size'];
         $description = $data['description'] ?? ($existing['description'] ?? null);
 
-        if (!is_string($title)
-            || trim($title) === ''
-            || strlen(trim($title)) > 255
-            || $categoryId === false
-            || $categoryId < 1
-            || !is_string($fileName)
-            || !is_int($fileSize)
-            || $fileSize < 0
-            || ($description !== null && !is_string($description))) {
+        if ($description !== null && !is_string($description)) {
             \Reponse::erreur('Données du torrent invalides', 400);
             return null;
         }
@@ -223,12 +220,7 @@ class TorrentControllerV1
             return null;
         }
 
-        $fileName = trim($fileName);
-        if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,79}$/u', $fileName)
-            || preg_match('/[ .]$/u', $fileName)
-            || preg_match('/\.(torrent|jpe?g|png|gif|webp)$/i', $fileName)
-            || preg_match('/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i', $fileName)
-            || $this->model->fileNameExists($fileName, isset($existing['id']) ? (int) $existing['id'] : null)) {
+        if ($this->model->fileNameExists($fileName, isset($existing['id']) ? (int) $existing['id'] : null)) {
             \Reponse::erreur('Nom de fichier invalide ou déjà utilisé', 400);
             return null;
         }
