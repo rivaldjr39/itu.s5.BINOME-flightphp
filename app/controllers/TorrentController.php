@@ -454,32 +454,20 @@ class TorrentController
             'leechers' => (int) ($existing['leechers'] ?? 0),
             'status_id' => (int) ($existing['status_id'] ?? $this->model->getStatusId('pending')),
         ];
-        $errors = [];
+        $validationValues = $values;
+        $validationValues['category_id'] = $_POST['category_id'] ?? null;
+        $validationValues['file_size'] = $fileSizeIsValid ? $fileSizeBytes : $fileSizeInput;
+        $errors = TorrentModel::valider($validationValues);
         $uploads = [];
 
         if ($values['user_id'] <= 0) {
             $errors['user_id'] = 'Sélectionnez un utilisateur.';
         }
-        if ($values['category_id'] <= 0) {
-            $errors['category_id'] = 'Sélectionnez une catégorie.';
-        }
-        if ($values['title'] === '') {
-            $errors['title'] = 'Le titre est obligatoire.';
-        } elseif (strlen($values['title']) > 255) {
-            $errors['title'] = 'Le titre ne doit pas dépasser 255 caractères.';
-        }
         if ($values['status_id'] <= 0) {
             $errors['status_id'] = 'Sélectionnez un statut.';
         }
-        if (!$fileSizeIsValid) {
-            $errors['file_size'] = 'Saisissez une taille en octets supérieure ou égale à zéro.';
-        }
-        if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,79}$/u', $values['file_name'])
-            || preg_match('/[ .]$/u', $values['file_name'])
-            || preg_match('/\.(torrent|jpe?g|png|gif|webp)$/i', $values['file_name'])
-            || preg_match('/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i', $values['file_name'])) {
-            $errors['file_name'] = 'Saisissez un nom de fichier valide, sans extension.';
-        } elseif ($this->model->fileNameExists($values['file_name'], isset($existing['id']) ? (int) $existing['id'] : null)) {
+        if (!isset($errors['file_name'])
+            && $this->model->fileNameExists($values['file_name'], isset($existing['id']) ? (int) $existing['id'] : null)) {
             $errors['file_name'] = 'Ce nom de fichier est déjà utilisé.';
         }
 

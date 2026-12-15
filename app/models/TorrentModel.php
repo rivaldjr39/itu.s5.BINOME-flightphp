@@ -18,6 +18,39 @@ class TorrentModel
         $this->db = $db;
     }
 
+    public static function valider(array $data): array
+    {
+        $errors = [];
+        $title = $data['title'] ?? null;
+        $categoryId = filter_var($data['category_id'] ?? null, FILTER_VALIDATE_INT);
+        $fileName = $data['file_name'] ?? null;
+        $fileSize = filter_var($data['file_size'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!is_string($title) || trim($title) === '') {
+            $errors['title'] = 'Le titre est obligatoire.';
+        } elseif (strlen(trim($title)) > 255) {
+            $errors['title'] = 'Le titre ne doit pas dépasser 255 caractères.';
+        }
+
+        if ($categoryId === false || $categoryId < 1) {
+            $errors['category_id'] = 'Sélectionnez une catégorie.';
+        }
+
+        if ($fileSize === false || $fileSize < 0) {
+            $errors['file_size'] = 'Saisissez une taille en octets supérieure ou égale à zéro.';
+        }
+
+        if (!is_string($fileName)
+            || !preg_match('/^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,79}$/u', trim($fileName))
+            || preg_match('/[ .]$/u', trim($fileName))
+            || preg_match('/\.(torrent|jpe?g|png|gif|webp)$/i', trim($fileName))
+            || preg_match('/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i', trim($fileName))) {
+            $errors['file_name'] = 'Saisissez un nom de fichier valide, sans extension.';
+        }
+
+        return $errors;
+    }
+
     public function getAll(array $filters = []): array
     {
         $page = max(1, (int) ($filters['page'] ?? 1));
