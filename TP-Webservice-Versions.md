@@ -253,9 +253,9 @@ Flight::map('notFound', function () {
 
 ### Vérification
 
-```bash
-curl -i http://localhost:8000/api/v1/commandes/99999     # 404 + JSON
-curl -i http://localhost:8000/api/v1/inconnu             # 404 + JSON
+```powershell
+curl.exe -i http://localhost:8000/api/V1/torrents/99999
+curl.exe -i http://localhost:8000/api/V1/inconnu
 ```
 
 **Commit** : `feat(api): réponses d'erreur JSON`
@@ -296,12 +296,14 @@ Flight::response()->header('Location', "/api/v1/commandes/$id");
 # Création
 curl -i -X POST http://localhost:8000/api/v1/commandes \
   -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":15000,"statut":"en_attente","date_cmd":"2026-12-15"}'
+  --data-binary "@$bodyPath"
+Remove-Item $bodyPath
 
 # Modification
 curl -i -X PUT http://localhost:8000/api/v1/commandes/1 \
   -H "Content-Type: application/json" \
-  -d '{"client":"Rakoto","montant":18000,"statut":"payee","date_cmd":"2026-12-15"}'
+  --data-binary "@$bodyPath"
+Remove-Item $bodyPath
 
 # Suppression
 curl -i -X DELETE http://localhost:8000/api/v1/commandes/1
@@ -349,12 +351,25 @@ public static function valider(array $data): array
 
 ### Vérification
 
-```bash
-curl -i -X POST http://localhost:8000/api/v1/commandes \
-  -H "Content-Type: application/json" -d '{"client":"","montant":-5}'
+```powershell
+# Après connexion, copiez PHPSESSID depuis les cookies du navigateur et _csrf
+# depuis le champ caché du formulaire torrent.
+$session = "en32j32najq7ec7g80b2gj2upf"
+$csrf = "7936d53586ff2367d51f24c70a78d3b2a6bbc88d1f1961e880a41d8ae3270db8"
+$bodyPath = Join-Path $PWD 'api-validation.json'
+$body = '{"title":"","category_id":0,"file_name":"invalid","file_size":-5}'
+[System.IO.File]::WriteAllText($bodyPath, $body, [System.Text.Encoding]::ASCII)
+
+
+curl.exe -i -X POST http://localhost:8000/api/V1/torrents `
+  -b "PHPSESSID=$session" `
+  -H "X-CSRF-Token: $csrf" `
+  -H "Content-Type: application/json" `
+  --data-binary "@$bodyPath"
+Remove-Item $bodyPath
 ```
 
-Réponse attendue : `400` et un message d'erreur JSON.
+Dans PowerShell, utilisez les accents graves pour continuer la commande sur plusieurs lignes et remplacez les deux valeurs par celles d'une session authentifiée. Une session anonyme renvoie `401` avant de valider le corps. Réponse attendue : `400` et un message JSON simple, par exemple `{"erreur":"title : Le titre est obligatoire."}`.
 
 **Commit** : `feat(api): validation partagée`
 
