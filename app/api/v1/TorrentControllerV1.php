@@ -4,6 +4,7 @@ namespace app\api\v1;
 
 use app\models\TorrentModel;
 use app\models\AuthModel;
+use app\api\v1\TorrentPresenterV1;
 use Flight;
 
 class TorrentControllerV1
@@ -23,7 +24,7 @@ class TorrentControllerV1
             return;
         }
 
-        \Reponse::ok($torrent);
+        \Reponse::ok(TorrentPresenterV1::presenter($torrent));
     }
 
     public function list(): void
@@ -36,7 +37,9 @@ class TorrentControllerV1
             'direction' => $_GET['direction'] ?? 'desc',
         ];
 
-        \Reponse::ok($this->model->getAll($filters));
+        $result = $this->model->getAll($filters);
+        $result['items'] = array_map([TorrentPresenterV1::class, 'presenter'], $result['items']);
+        \Reponse::ok($result);
     }
 
     public function create(): void
@@ -64,7 +67,7 @@ class TorrentControllerV1
         }
 
         Flight::response()->header('Location', '/api/V1/torrents/' . $id);
-        \Reponse::ok($torrent, 201);
+        \Reponse::ok(TorrentPresenterV1::presenter($torrent), 201);
     }
 
     public function update($id): void
@@ -112,7 +115,8 @@ class TorrentControllerV1
             return;
         }
 
-        \Reponse::ok($this->model->find($id));
+        $updatedTorrent = $this->model->find($id);
+        \Reponse::ok($updatedTorrent === null ? null : TorrentPresenterV1::presenter($updatedTorrent));
     }
 
     public function delete($id): void

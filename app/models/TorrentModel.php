@@ -21,8 +21,8 @@ class TorrentModel
     public function getAll(array $filters = []): array
     {
         $page = max(1, (int) ($filters['page'] ?? 1));
-        $perPage = 10;
-        $offset = ($page - 1) * $perPage;
+        $perPage = max(1, min(100, (int) ($filters['limite'] ?? 10)));
+        $offset = max(0, (int) ($filters['offset'] ?? (($page - 1) * $perPage)));
         $sortColumns = [
             'created_at' => 't.created_at',
             'title' => 't.title',
@@ -40,29 +40,8 @@ class TorrentModel
             $direction = 'desc';
         }
 
-        $where = ["s.name = 'published'", 't.deleted_at IS NULL'];
-        $params = [];
-
-        if (!empty($filters['search'])) {
-            $where[] = '(t.title LIKE :search OR t.description LIKE :search OR t.file_name LIKE :search)';
-            $params[':search'] = '%' . $filters['search'] . '%';
-        }
-
-        if (!empty($filters['category_id'])) {
-            $where[] = 't.category_id = :category_id';
-            $params[':category_id'] = (int) $filters['category_id'];
-        }
-
-        $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-
-        $countStatement = $this->db->prepare(
-            "SELECT COUNT(*)
-             FROM torrents t
-             JOIN statuses s ON s.id = t.status_id
-             {$whereSql}"
-        );
-        $countStatement->execute($params);
-        $total = (int) $countStatement->fetchColumn();
+        [$whereSql, $params] = $this->listingConditions($filters);
+        $total = $this->countAll($filters);
 
         $statement = $this->db->prepare(
             "SELECT t.*, c.name AS category_name, u.username, s.name AS status_name
@@ -91,6 +70,43 @@ class TorrentModel
             'sort' => $sort,
             'direction' => $direction,
         ];
+    }
+
+    public function countAll(array $filters = []): int
+    {
+        [$whereSql, $params] = $this->listingConditions($filters);
+        $statement = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM torrents t
+             JOIN statuses s ON s.id = t.status_id
+             {$whereSql}"
+        );
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    private function listingConditions(array $filters): array
+    {
+        $where = ["s.name = 'published'", 't.deleted_at IS NULL'];
+        $params = [];
+
+        if (!empty($filters['search'])) {
+            $where[] = '(t.title LIKE :search OR t.description LIKE :search OR t.file_name LIKE :search)';
+            $params[':search'] = '%' . $filters['search'] . '%';
+        }
+
+        if (!empty($filters['category_id'])) {
+            $where[] = 't.category_id = :category_id';
+            $params[':category_id'] = (int) $filters['category_id'];
+        }
+
+        if (isset($filters['status']) && $filters['status'] !== '') {
+            $where[] = 's.name = :status';
+            $params[':status'] = $filters['status'];
+        }
+
+        return ['WHERE ' . implode(' AND ', $where), $params];
     }
 
     public function find(int $id): ?array
@@ -483,13 +499,6 @@ class TorrentModel
 
     public function getnbTorrents(): int
     {
-        $statement = $this->db->query(
-            "SELECT COUNT(*)
-             FROM torrents t
-             JOIN statuses s ON s.id = t.status_id
-             WHERE s.name = 'published'
-               AND t.deleted_at IS NULL"
-        );
-        return (int) $statement->fetchColumn();
+        return $this->countAll();
     }
 }
